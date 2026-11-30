@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brigada PSI · Psicología de Emergencias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: campo de entrenamiento: urgente pero humano; frases cortas, verbos de acción.
+   IDEA: la tarjeta de triaje de campo (con ojal, cordón y franjas de color) es la ficha de cada misión.
+   PICTURE: tablero de base con fichas de triaje colgadas; en el triaje, la ficha del afectado domina la pantalla.
+   COLOUR and TYPE: rojo emergencia dominante, papel cálido, tinta oscura; amarillo y verde solo para el triaje. Fraunces + IBM Plex Sans.
+   LAYOUT: barra de estado arriba, una columna de trabajo centrada, rejillas que se apilan bajo 600px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbf6f1,#1a1211);--card:light-dark(#ffffff,#261b19);--ink:light-dark(#22181a,#f6ece8);--soft:light-dark(#6b5a57,#c9b6b0);
+ --line:light-dark(#ead9d1,#3d2c29);--red:#c62828;--red2:light-dark(#8e1414,#ff8a80);--redbg:light-dark(#fbe3e0,#3a1716);
+ --yel:#e8a400;--yelbg:light-dark(#fff1cc,#3a2f10);--grn:#2e7d32;--grnbg:light-dark(#dff0e0,#13301a);--shadow:0 1px 0 var(--line),0 8px 24px light-dark(rgba(90,30,20,.08),rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:20px}
+p{margin:.3em 0 .8em}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(4vw,14px);flex-wrap:wrap}
+.top b{font-family:Fraunces,serif;font-size:20px;letter-spacing:.2px}.top .st{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+.pill{background:rgba(255,255,255,.16);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.top button{background:#fff;color:var(--red2);border:0;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;min-height:40px}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 60px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--red);background:var(--red);color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--red2);border-color:var(--line)}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:focus-visible,.opt:focus-visible,.tag:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:clamp(16px,2.4vw,28px)}
+.muted{color:var(--soft)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;margin-bottom:28px}
+.hero svg{width:100%;height:auto;max-height:340px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero svg{max-height:220px}}
+.who{display:grid;gap:8px;margin-top:14px}.who select,.who input{min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;font-size:16px;width:100%}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.tag{position:relative;text-align:left;border:0;cursor:pointer;background:var(--card);color:var(--ink);border-radius:14px 14px 18px 18px;box-shadow:var(--shadow);padding:34px 18px 18px;transition:transform .2s}
+.tag:hover{transform:translateY(-3px) rotate(-.4deg)}
+.tag::before{content:"";position:absolute;top:12px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px var(--line)}
+.tag .u{font-size:13px;font-weight:600;color:var(--red2)}.tag h3{margin:.2em 0 .3em}.tag p{font-size:14px;color:var(--soft);margin:0 0 12px}
+.strip{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-top:10px}.strip i{flex:1}
+.stars{font-size:14px;color:var(--soft)}.stars b{color:var(--yel)}
+.tag.big{grid-column:1/-1;background:linear-gradient(120deg,var(--redbg),var(--card) 70%)}
+@media(prefers-reduced-motion:reduce){.tag,.spin{transition:none!important;animation:none!important}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 22px}.tabs button{min-height:42px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 16px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:760px}
+.lesson .card h3{color:var(--red2)}.key{border-left:4px solid var(--yel);background:var(--yelbg);padding:10px 14px;border-radius:0 10px 10px 0;font-size:15px;margin-top:10px}
+.prog{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 16px}.prog i{display:block;height:100%;background:var(--red);transition:width .3s}
+.q{max-width:780px}.opts{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;min-height:52px;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px}
+.opt:hover:not([disabled]){border-color:var(--red)}.opt.ok{border-color:var(--grn);background:var(--grnbg)}.opt.bad{border-color:var(--red);background:var(--redbg)}
+.fb{margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.hud{display:flex;gap:14px;flex-wrap:wrap;font-weight:600;font-size:15px;margin-bottom:6px}.timer{color:var(--red2)}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;max-width:820px}.match .opt{min-height:56px}
+.opt.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}.opt.done{opacity:.55;border-color:var(--grn);background:var(--grnbg)}
+.big-n{font-family:Fraunces,serif;font-size:clamp(48px,9vw,96px);line-height:1;color:var(--red2)}
+.result{text-align:center;max-width:620px;margin:20px auto}
+.tri-card{max-width:640px;margin:0 auto;border-radius:16px 16px 20px 20px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+.tri-card .hd{background:var(--ink);color:var(--bg);padding:14px 20px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tri-card .bd{padding:22px 20px;font-size:18px}
+.tri-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.tri-btns button{border:0;min-height:72px;font-weight:700;font-size:17px;cursor:pointer;color:#fff}
+.cR{background:var(--red)}.cA{background:var(--yel);color:#2b1d00!important}.cV{background:var(--grn)}
+.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.crit .card{border-top:8px solid}.crit .cr{border-color:var(--red)}.crit .ca{border-color:var(--yel)}.crit .cv{border-color:var(--grn)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media(max-width:700px){.split{grid-template-columns:1fr}}
+.role{font-size:13px;font-weight:700;color:var(--red2);text-transform:none}
+.names{display:flex;flex-wrap:wrap;gap:8px}.names label{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:99px;padding:6px 14px;min-height:42px;cursor:pointer;background:var(--card)}
+.slot{font-family:Fraunces,serif;font-size:clamp(26px,4.4vw,40px);padding:16px;border-radius:14px;background:var(--bg);border:2px dashed var(--line);text-align:center;min-height:84px}
+.spin{animation:flick .09s linear infinite}@keyframes flick{50%{opacity:.55}}
+.rub{display:grid;gap:12px}.rub .it{display:grid;gap:6px}.lv{display:flex;gap:8px;flex-wrap:wrap}.lv button{flex:1 1 90px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.lv button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grade{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--redbg);border-radius:16px;padding:18px 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.modal{position:fixed;inset:0;background:rgba(20,8,8,.55);display:grid;place-items:center;z-index:20;padding:16px}.modal .card{max-width:420px;width:100%}
+textarea{width:100%;min-height:70px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}.badge{border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px;color:var(--soft)}.badge.on{border-color:var(--yel);background:var(--yelbg);color:var(--ink);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.tri-btns button{font-size:15px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><b>Brigada PSI</b><div class="st" id="status"></div></header>
+<main id="app"></main>
+<div id="modal"></div>
+<script>
+const MODULES = [
+{
+ id:"m1", unit:"Unidad 1", title:"Crisis y reacciones ante eventos críticos",
+ short:"Crisis", tag:"Qué es una crisis, sus tipos, cómo reacciona la gente y el rol del psicólogo.",
+ lessons:[
+  {t:"¿Qué es una crisis?", b:"Para Slaikeu (1996) es un <b>estado temporal de trastorno y desorganización</b> en el que la persona no logra resolver la situación con sus métodos habituales. Tiene un potencial doble: puede terminar en <b>crecimiento o en deterioro</b>.", k:"Según Caplan, una crisis dura entre 4 y 6 semanas: es una ventana para intervenir."},
+  {t:"Evolutivas y circunstanciales", b:"<b>Evolutivas o normativas:</b> previsibles, ligadas a transiciones del ciclo vital (adolescencia, matrimonio, jubilación).<br><b>Circunstanciales o no normativas:</b> imprevistas y externas (sismo, accidente, muerte súbita). Pueden ser colectivas.", k:"Evolutiva: normalizar y anticipar. Circunstancial: seguridad, necesidades básicas y redes."},
+  {t:"Emergencia o urgencia", b:"La diferencia la marca el reloj. <b>Emergencia:</b> riesgo inmediato para la vida, se actúa en minutos (intento suicida en curso). <b>Urgencia:</b> sin riesgo vital inmediato, requiere atención pronta, en horas (ataque de pánico intenso).", k:"Si hay riesgo para la vida, primero la seguridad; lo emocional se atiende después."},
+  {t:"Cómo reacciona la gente", b:"<b>Emocionales:</b> miedo, tristeza, culpa por sobrevivir. <b>Cognitivas:</b> recuerdos intrusivos, confusión, poca concentración. <b>Conductuales:</b> aislamiento, evitación, hipervigilancia. <b>Fisiológicas:</b> insomnio, palpitaciones, tensión muscular.", k:"Es una reacción normal ante una situación anormal."},
+  {t:"TEA y TEPT", b:"<b>Trastorno de estrés agudo:</b> síntomas entre 3 días y 1 mes después del trauma (al menos 9 de 14, en 5 categorías). <b>Trastorno de estrés postraumático:</b> los síntomas duran más de 1 mes y afectan la vida diaria.", k:"La mayoría se recupera: solo una minoría desarrolla TEPT."},
+  {t:"Riesgo y protección", b:"Aumentan el riesgo: exposición directa o prolongada, perder seres queridos o la vivienda, problemas previos y poco apoyo social. Protegen (Hobfoll et al., 2007): <b>seguridad, calma, autoeficacia, conexión y esperanza</b>.", k:"La comunidad pasa por fases: amenaza, impacto, heroica, luna de miel, desilusión y reconstrucción (DeWolfe, 2000)."},
+  {t:"Ética y rol del psicólogo", b:"Tres tareas: <b>evaluar y proteger, contener y orientar, coordinar y dar seguimiento</b>. Principios: confidencialidad, consentimiento informado y derivación responsable. Un límite que no se cruza: <b>no decidir por la persona</b>.", k:"Cuidar a otros empieza por cuidarse: supervisión, límites claros y redes de apoyo."}
+ ],
+ quiz:[
+  {q:"Según Slaikeu (1996), una crisis es:", o:["Un estado temporal de desorganización en el que fallan los recursos habituales","Un trastorno persistente que cumple los criterios diagnósticos del DSM-5","Una tensión cotidiana que la persona resuelve con sus propios recursos","Un rasgo estable de personalidad que predispone al malestar emocional"], a:0, e:"La crisis es temporal y aparece cuando lo de siempre ya no funciona; no es un trastorno ni un rasgo."},
+  {q:"Según Caplan, una crisis suele resolverse, para bien o para mal, en:", o:["4 a 6 semanas","24 a 72 horas","6 a 12 meses","2 a 3 años"], a:0, e:"Caplan (1964) describió la crisis como un periodo breve: entre 4 y 6 semanas."},
+  {q:"Don Jorge se jubiló hace un mes y siente que «ya no sirve para nada». Es una crisis:", o:["Evolutiva o normativa","Circunstancial o no normativa","Postraumática","De emergencia"], a:0, e:"La jubilación es una transición esperable del ciclo vital."},
+  {q:"Un joven está en la terraza de un edificio y dice que va a lanzarse. Se trata de:", o:["Una emergencia","Una urgencia","Una crisis evolutiva","Un estrés cotidiano"], a:0, e:"Hay riesgo inmediato para la vida: se actúa en minutos y la seguridad va primero."},
+  {q:"El trastorno de estrés agudo se diagnostica cuando los síntomas aparecen:", o:["Entre 3 días y 1 mes después","Durante las primeras 48 horas","Entre 1 y 3 meses después","Más de 6 meses después"], a:0, e:"El TEA va de 3 días a 1 mes; si dura más de un mes se considera TEPT."},
+  {q:"Tres meses después del sismo, un sobreviviente sigue con pesadillas, evitación e irritabilidad. Lo indicado es:", o:["Considerar un TEPT y derivar","Tratarlo como reacción esperable","Esperar otros seis meses","Clasificarlo como crisis evolutiva"], a:0, e:"Más de un mes con síntomas que afectan la vida diaria sugiere TEPT: se deriva a un especialista."},
+  {q:"La culpa por haber sobrevivido es una reacción de tipo:", o:["Emocional","Cognitivo","Fisiológico","Conductual"], a:0, e:"Culpa, miedo, tristeza e irritabilidad son reacciones emocionales."},
+  {q:"Según Hobfoll et al. (2007), protegen y ayudan a recuperarse:", o:["Seguridad, calma, autoeficacia, conexión y esperanza","Seguridad, silencio, medicación, olvido y distracción","Calma, aislamiento, evitación, descanso y resignación","Conexión, catarsis, relato, confrontación y perdón"], a:0, e:"Son los cinco elementos esenciales de la intervención temprana."},
+  {q:"Dos meses después del deslave se retira la ayuda y los vecinos están cansados y en conflicto. La comunidad está en la fase de:", o:["Desilusión","Luna de miel","Fase heroica","Reconstrucción"], a:0, e:"En la desilusión la ayuda externa se va y aparecen el cansancio y la frustración."},
+  {q:"Un voluntario publica en redes la foto y la historia de una víctima que atendió. Vulnera:", o:["La confidencialidad","La derivación responsable","El autocuidado","El consentimiento del equipo"], a:0, e:"Lo que la persona cuenta se protege; solo se comparte si hay riesgo para su vida o la de otros."}
+ ],
+ match:[["Crisis evolutiva","Jubilación o adolescencia"],["Crisis circunstancial","Terremoto o accidente"],["Emergencia","Riesgo vital: se actúa en minutos"],["Urgencia","Sin riesgo vital: atención en horas"],["TEA","De 3 días a 1 mes"],["TEPT","Más de 1 mes"]],
+ caso:{titulo:"Albergue en Daule, 48 horas después de la inundación", intro:"Llegas como psicólogo voluntario a un albergue con 120 personas. Hay ruido, filas para la comida y mucha incertidumbre.",
+  pasos:[
+   {s:"Antes de atender a nadie, ¿qué haces primero?", o:[
+     {t:"Me presento al coordinador, reviso la seguridad del lugar y pregunto por casos de riesgo", p:15, f:"Bien: evaluar y proteger es la primera tarea. Te integras a la red y priorizas."},
+     {t:"Empiezo a atender a la primera persona que veo llorando", p:5, f:"Tu intención es buena, pero sin coordinar puedes pasar por alto un caso de riesgo vital."},
+     {t:"Organizo una charla grupal sobre el trauma para todos", p:0, f:"No es el momento: primero seguridad y necesidades básicas; la psicoeducación viene después."}]},
+   {s:"Una señora dice que no duerme, tiene miedo y llora a ratos, pero cuida a sus nietos. ¿Cómo lo entiendes?", o:[
+     {t:"Como una reacción esperable: la acompaño, la valido y le explico que es normal", p:15, f:"Exacto: es una reacción normal ante una situación anormal. Normalizar protege."},
+     {t:"Como un trastorno de estrés postraumático que requiere tratamiento", p:0, f:"Es muy pronto y su funcionamiento se mantiene: diagnosticar aquí patologiza el sufrimiento."},
+     {t:"Como algo sin importancia que se le pasará solo", p:5, f:"Probablemente mejorará, pero el apoyo y la validación ayudan a que así sea."}]},
+   {s:"Un joven te cuenta que ya no quiere vivir y que tiene un plan. ¿Qué haces?", o:[
+     {t:"No lo dejo solo, aseguro el entorno y gestiono la derivación inmediata", p:15, f:"Correcto: es una emergencia. Seguridad primero y derivación responsable."},
+     {t:"Le pido que vuelva mañana para conversar con calma", p:0, f:"Peligroso: hay riesgo vital inmediato; no puede esperar."},
+     {t:"Lo escucho un rato y le digo que todo va a estar bien", p:0, f:"Prometer que todo estará bien no protege su vida: hay que actuar ya."}]}
+  ]}
+},
+{
+ id:"m2", unit:"Unidad 2", title:"Primeros auxilios psicológicos",
+ short:"PAP", tag:"Qué son los PAP, sus principios, los modelos ABCDE y Slaikeu y cómo adaptarlos.",
+ lessons:[
+  {t:"¿Qué son los PAP?", b:"Para la OMS (2012) son <b>una respuesta humana, de apoyo, a otro ser humano que sufre</b>. Sí son: ayuda práctica, escuchar sin presionar, calmar, cubrir necesidades y conectar. No son: terapia, ni pedir que la persona cuente todo lo que vivió.", k:"PAP: minutos u horas, en el lugar, por cualquier ayudante capacitado. Psicoterapia: semanas, por un profesional."},
+  {t:"Observar, escuchar, conectar", b:"<b>Observar:</b> seguridad, necesidades urgentes y reacciones graves. <b>Escuchar:</b> acercarse, preguntar qué necesita y ayudar a calmarse. <b>Conectar:</b> con necesidades básicas, información confiable, seres queridos y servicios.", k:"Darley y Latané (1968): cuantos más testigos, menos ayuda. Tú puedes ser quien actúa."},
+  {t:"El modelo ABCDE", b:"Cortés y Figueroa (PUC Chile): <b>A</b> escucha activa, <b>B</b> reentrenamiento de la ventilación, <b>C</b> categorización de necesidades, <b>D</b> derivación a redes de apoyo, <b>E</b> psicoeducación.", k:"Controla el furor curandis: no digas algo inapropiado solo «por hacer algo»."},
+  {t:"Los cinco componentes de Slaikeu", b:"1. Contacto psicológico. 2. Dimensiones del problema (pasado, presente y futuro inmediato). 3. Posibles soluciones. 4. Acción concreta (directiva si el riesgo es alto). 5. Seguimiento.", k:"OMS, ABCDE y Slaikeu no compiten: todos buscan estabilizar y conectar."},
+  {t:"Técnicas que calman", b:"<b>Escucha activa:</b> asentir, parafrasear, tolerar el silencio. <b>Contención:</b> validar y nombrar la emoción («veo que tiene mucho miedo»). <b>Grounding 5-4-3-2-1:</b> 5 cosas que ve, 4 que toca, 3 que oye, 2 que huele, 1 que saborea.", k:"No digas «sé cómo te sientes» ni prometas que «todo va a estar bien»."},
+  {t:"Cuándo derivar", b:"Derivación inmediata ante <b>ideas suicidas o autolesión, psicosis activa</b>, consumo problemático o duelo complicado, o si no hay mejoría funcional tras <b>72 horas</b> de PAP.", k:"La psicoterapia breve de urgencia (Bellak) dura de 1 a 6 sesiones y la hace un profesional."},
+  {t:"Poblaciones específicas", b:"<b>Niñez:</b> mantenerla con sus cuidadores, hablar a su altura, rutina y juego. <b>Adultos mayores y discapacidad:</b> preguntar «¿cómo prefiere que le ayude?», revisar medicación y ayudas técnicas. <b>Migrantes:</b> información clara, trato igualitario y confidencialidad.", k:"La ayuda es la misma; cambia la forma según cada persona."}
+ ],
+ quiz:[
+  {q:"Según la OMS (2012), los PAP son:", o:["Una respuesta humana de apoyo a alguien que sufre","Una sesión breve de psicoterapia en el lugar del hecho","Una evaluación diagnóstica obligatoria tras el evento","Un protocolo médico exclusivo del personal paramédico"], a:0, e:"Los PAP son apoyo humano y práctico, no terapia ni diagnóstico."},
+  {q:"Los tres principios de acción de los PAP son:", o:["Observar, escuchar y conectar","Evaluar, diagnosticar y medicar","Contener, interpretar y derivar","Informar, registrar y acompañar"], a:0, e:"Así los resume la guía de la OMS (2012)."},
+  {q:"En el modelo ABCDE, la letra B corresponde a:", o:["Reentrenamiento de la ventilación","Búsqueda de familiares","Bienestar emocional","Balance de necesidades"], a:0, e:"Enseñar a respirar lento ayuda a bajar la activación."},
+  {q:"Durante una evacuación, una mujer está desorientada y dice «esto no es real». Lo más útil es:", o:["El grounding o anclaje sensorial","Pedirle el relato detallado","Dejarla sola para que se calme","Confrontarla con la realidad"], a:0, e:"El anclaje 5-4-3-2-1 la devuelve al aquí y ahora."},
+  {q:"Acordar llamar a la persona en dos días para ver cómo sigue es el componente de Slaikeu de:", o:["Seguimiento","Contacto psicológico","Acción concreta","Posibles soluciones"], a:0, e:"El seguimiento verifica avances y enlaza con otros servicios."},
+  {q:"¿Cuál de estas frases NO se debe decir en los PAP?", o:["«Tranquilo, todo va a estar bien»","«¿Quiere un poco de agua?»","«¿A quién le gustaría avisar?»","«Veo que tiene mucho miedo»"], a:0, e:"No se promete lo que no se puede garantizar."},
+  {q:"¿Cuál es una señal que exige derivación inmediata?", o:["Ideas de hacerse daño","Llanto al recordar","Tristeza las primeras horas","Insomnio la primera noche"], a:0, e:"El riesgo suicida o de autolesión requiere derivación inmediata."},
+  {q:"Mateo, de 4 años, vuelve a mojar la cama después del sismo. Esto es:", o:["Una reacción esperable para su edad","Un trastorno que requiere medicación","Una conducta propia de adolescentes","Una manipulación que debe ignorarse"], a:0, e:"Entre 0 y 5 años es común aferrarse al cuidador y volver a conductas superadas."},
+  {q:"Con una adulta mayor con hipoacusia, lo más adecuado es:", o:["Hablarle claro y de frente; escribir si hace falta","Hablarle en voz muy alta desde lejos para que oiga","Comunicarse solo con sus familiares para no molestar","Usar frases rápidas para no hacerle perder tiempo"], a:0, e:"Se ajusta la forma de comunicar, sin decidir por ella."},
+  {q:"Tras el 11-S, casi 2 de cada 3 personas mostraron resiliencia (Bonanno, 2006). Por eso los PAP:", o:["Apoyan la recuperación natural sin forzar el relato","Se aplican a toda la población durante varios meses","Son innecesarios después de cualquier desastre","Buscan que la persona reviva el evento"], a:0, e:"Ayudar no es forzar: apoyo, seguridad y recursos prácticos."}
+ ],
+ match:[["A","Escucha activa"],["B","Reentrenamiento de la ventilación"],["C","Categorización de necesidades"],["D","Derivación a redes de apoyo"],["E","Psicoeducación"],["Grounding","5 cosas que ves, 4 que tocas…"]],
+ caso:{titulo:"Incendio en el mercado, 20 minutos después", intro:"Doña Rosa, comerciante de 58 años, perdió su puesto. Está sentada en la vereda, tiembla y respira muy rápido.",
+  pasos:[
+   {s:"¿Cómo inicias el contacto?", o:[
+     {t:"«Soy Ana, psicóloga voluntaria. ¿Puedo sentarme con usted? ¿Quiere agua?»", p:15, f:"Bien: te presentas, ofreces ayuda práctica y respetas su espacio."},
+     {t:"«Cuénteme todo lo que pasó, desde el principio»", p:0, f:"Los PAP no obligan a contar lo vivido; puede aumentar su angustia."},
+     {t:"«Tranquila, sea fuerte; otros perdieron más que usted»", p:0, f:"Minimizar y comparar invalida su dolor."}]},
+   {s:"Sigue hiperventilando y dice que el corazón le va a explotar. ¿Qué haces?", o:[
+     {t:"La acompaño a respirar lento y le explico que la respiración influye en la emoción", p:15, f:"Es la B del modelo ABCDE: reentrenamiento de la ventilación."},
+     {t:"Le pido que se calme porque así no puedo ayudarla", p:0, f:"Pedir calma sin dar herramientas no ayuda y puede hacerla sentir juzgada."},
+     {t:"Pido a un paramédico que la revise y me quedo con ella", p:10, f:"Razonable si hay dudas médicas; aun así, enseñarle a respirar ayuda mientras tanto."}]},
+   {s:"Ya más tranquila, dice: «No sé qué hacer, son demasiadas cosas». ¿Qué sigue?", o:[
+     {t:"Ordenamos juntas lo más urgente y la conecto con su familia y la ayuda municipal", p:15, f:"Categorizar necesidades (C) y derivar a redes (D): paso a paso."},
+     {t:"Le doy una lista de todo lo que debe hacer esta semana", p:5, f:"La intención es buena, pero abruma: mejor priorizar una o dos cosas y conectar."},
+     {t:"Le recomiendo que inicie psicoterapia de inmediato", p:0, f:"No es lo que necesita ahora: primero necesidades y redes; la terapia, solo si hace falta."}]}
+  ]}
+},
+{
+ id:"m3", unit:"Unidad 3", title:"Intervención en emergencias y desastres",
+ short:"Desastres", tag:"Emergencia, desastre y catástrofe; tipos, impacto psicosocial, modelos y redes en Ecuador.",
+ lessons:[
+  {t:"Emergencia, desastre, catástrofe", b:"<b>Emergencia:</b> evento que altera la vida de una comunidad, pero se atiende con los recursos locales. <b>Desastre:</b> supera la capacidad de respuesta de la comunidad y requiere ayuda externa. <b>Catástrofe:</b> destrucción masiva que desarticula las estructuras sociales y desborda la capacidad regional o nacional.", k:"La diferencia está en la relación entre el daño y la capacidad de respuesta."},
+  {t:"Tipos de desastres", b:"<b>Naturales:</b> sismos, erupciones, inundaciones, deslaves. <b>Antrópicos:</b> provocados por personas, como la violencia, los conflictos armados o los incendios provocados. <b>Tecnológicos:</b> derrames químicos, explosiones industriales, colapso de infraestructura.", k:"Ecuador: sismo del 16 de abril de 2016, magnitud 7,8, con 671 fallecidos."},
+  {t:"Impacto psicosocial", b:"Un desastre golpea a la persona, a la familia y a la comunidad: pérdidas humanas y materiales, desplazamiento, ruptura de redes y rutinas, incertidumbre y conflictos. El impacto depende de la exposición, las pérdidas y los recursos disponibles.", k:"La comunidad también es sujeto de intervención, no solo el individuo."},
+  {t:"Fase aguda y fase postcrítica", b:"<b>Fase aguda</b> (horas y primeras semanas): seguridad, necesidades básicas, PAP, información y reunificación familiar. <b>Fase postcrítica</b> (semanas y meses): seguimiento, detección de casos, tratamiento especializado y reconstrucción comunitaria.", k:"En la fase aguda no se hace terapia de exposición ni se fuerza el relato."},
+  {t:"Modelos de intervención", b:"<b>Cognitivo conductual:</b> psicoeducación, reestructuración y exposición gradual, en la fase postcrítica. <b>Comunitario:</b> fortalece redes, participación y rituales. <b>Duelo complicado (Shear):</b> tratamiento focalizado para el duelo que no avanza.", k:"Resiliencia: mantener o recuperar el funcionamiento sano tras la adversidad."},
+  {t:"Crecimiento postraumático", b:"Tedeschi y Calhoun describen cambios positivos que surgen de la lucha con el trauma: <b>relaciones más cercanas, nuevas posibilidades, fortaleza personal, cambio espiritual y mayor aprecio por la vida</b>.", k:"No se impone: se acompaña y se reconoce cuando aparece."},
+  {t:"La pirámide del IASC (2007)", b:"Cuatro capas de apoyo: 1. <b>Servicios básicos y seguridad</b>. 2. Apoyo comunitario y familiar. 3. Apoyo focalizado no especializado. 4. <b>Servicios especializados</b> para una minoría. Las normas <b>Esfera</b> fijan los mínimos humanitarios.", k:"La mayoría necesita las capas de abajo; pocos necesitan la cúspide."},
+  {t:"Trabajo en red en Ecuador", b:"La <b>Secretaría Nacional de Gestión de Riesgos</b> coordina el sistema. Los <b>Comités de Operaciones de Emergencia (COE)</b> nacional, provincial y cantonal organizan la respuesta por mesas técnicas; el MSP, el ECU 911 y los gobiernos locales se articulan con ellos.", k:"El psicólogo no trabaja solo: se integra a la mesa y a los protocolos."}
+ ],
+ quiz:[
+  {q:"Un desastre se diferencia de una emergencia porque:", o:["Supera la capacidad local y requiere ayuda externa","Afecta solo a una familia o a un grupo pequeño","Siempre tiene un origen natural e inevitable","Se resuelve con los recursos de la comunidad"], a:0, e:"La clave es la relación entre el daño y la capacidad de respuesta."},
+  {q:"La catástrofe se caracteriza por:", o:["Destrucción masiva que desarticula las estructuras sociales","Un daño localizado que la comunidad atiende por sí sola","Una alteración menor de la rutina de una institución","Un evento previsible del ciclo vital de las familias"], a:0, e:"La catástrofe desborda incluso la capacidad regional o nacional."},
+  {q:"Un derrame químico en una planta industrial es un desastre:", o:["Tecnológico","Natural","Antrópico intencional","Evolutivo"], a:0, e:"Los desastres tecnológicos provienen de fallas de la industria o la infraestructura."},
+  {q:"La violencia armada que desplaza a una comunidad es un desastre:", o:["Antrópico","Natural","Tecnológico","Normativo"], a:0, e:"Los antrópicos son causados por la acción humana."},
+  {q:"La base de la pirámide del IASC (2007) corresponde a:", o:["Servicios básicos y seguridad","Servicios psiquiátricos especializados","Psicoterapia individual focalizada","Apoyo focalizado no especializado"], a:0, e:"La base cubre a toda la población: seguridad, agua, comida, refugio y salud."},
+  {q:"En la fase aguda de un desastre, la prioridad es:", o:["Seguridad, necesidades básicas y PAP","Terapia de exposición al recuerdo","Diagnóstico de TEPT en toda la población","Grupos de duelo de larga duración"], a:0, e:"Forzar el relato o diagnosticar en las primeras horas puede dañar."},
+  {q:"El crecimiento postraumático fue descrito por:", o:["Tedeschi y Calhoun","Stroebe y Schut","Darley y Latané","Holmes y Rahe"], a:0, e:"Describieron cambios positivos que surgen de la lucha con el trauma."},
+  {q:"La resiliencia se define como:", o:["La capacidad de mantener o recuperar un funcionamiento sano tras la adversidad","La ausencia total de emociones negativas después de un evento traumático","La negación de lo ocurrido para seguir funcionando como si nada pasara","Un rasgo innato que solo poseen algunas personas desde su nacimiento"], a:0, e:"Es un proceso que se fortalece con apoyo social y recursos."},
+  {q:"El modelo cognitivo conductual en desastres se aplica sobre todo en:", o:["La fase postcrítica","Los primeros minutos","La fase de amenaza","La fase heroica"], a:0, e:"Psicoeducación, reestructuración y exposición gradual van cuando ya hay estabilidad."},
+  {q:"En Ecuador, la respuesta ante un desastre se organiza a través de:", o:["Los COE y la Secretaría Nacional de Gestión de Riesgos","Las universidades y los colegios profesionales","Los medios de comunicación y las redes sociales","Las ONG internacionales sin coordinación estatal"], a:0, e:"Los Comités de Operaciones de Emergencia articulan a las instituciones por mesas técnicas."}
+ ],
+ match:[["Natural","Sismo o erupción"],["Antrópico","Conflicto armado"],["Tecnológico","Derrame químico"],["IASC capa 1","Servicios básicos y seguridad"],["IASC capa 4","Servicios especializados"],["Tedeschi y Calhoun","Crecimiento postraumático"]],
+ caso:{titulo:"Deslave en la Sierra: coordinas el apoyo psicosocial", intro:"Un deslave sepultó varias viviendas. El COE cantonal te pide organizar la respuesta de salud mental durante la primera semana.",
+  pasos:[
+   {s:"¿Cómo organizas al equipo el primer día?", o:[
+     {t:"Me integro a la mesa técnica del COE y planifico según la pirámide del IASC", p:15, f:"Correcto: coordinación interinstitucional y apoyo por capas."},
+     {t:"Instalo un consultorio para dar psicoterapia individual a todos", p:0, f:"No es viable ni necesario: la mayoría necesita las capas básicas y comunitarias."},
+     {t:"Envío a cada psicólogo por su cuenta a recorrer la zona", p:5, f:"Sin coordinación se duplican esfuerzos y se pierden casos."}]},
+   {s:"Las familias esperan noticias de sus desaparecidos. ¿Qué priorizas?", o:[
+     {t:"Información confiable y frecuente, y apoyo en el punto de espera", p:15, f:"La incertidumbre se alivia con información clara y presencia."},
+     {t:"Talleres de relajación grupal todo el día", p:5, f:"Pueden ayudar, pero lo urgente es información y acompañamiento."},
+     {t:"Pedirles que no pregunten para no interferir en el rescate", p:0, f:"Excluirlas aumenta la angustia y la desconfianza."}]},
+   {s:"Tres semanas después, algunas personas siguen con síntomas intensos. ¿Qué haces?", o:[
+     {t:"Detecto los casos y los derivo a atención especializada; sostengo el apoyo comunitario", p:15, f:"Fase postcrítica: seguimiento, detección y tratamiento para quien lo necesita."},
+     {t:"Cierro la intervención porque la fase aguda ya pasó", p:0, f:"La fase postcrítica también necesita seguimiento."},
+     {t:"Aplico terapia de exposición a toda la comunidad", p:0, f:"El tratamiento especializado es para una minoría y requiere evaluación."}]}
+  ]}
+},
+{
+ id:"m4", unit:"Unidad 4", title:"Intervención psicológica en duelo",
+ short:"Duelo", tag:"Tipos de duelo, modelos teóricos y cuándo acompañar, tratar o derivar.",
+ lessons:[
+  {t:"¿Qué es el duelo?", b:"Es la <b>reacción natural ante una pérdida</b> significativa. Se manifiesta en sentimientos (tristeza, enojo, culpa, soledad), sensaciones físicas (vacío, opresión, cansancio), pensamientos (incredulidad, sensación de presencia) y conductas (llanto, alteraciones del sueño, buscar al fallecido).", k:"Duelar no es enfermar: la mayoría lo atraviesa con su red de apoyo."},
+  {t:"Tipos de duelo", b:"<b>Normal:</b> doloroso pero avanza. <b>Anticipado:</b> empieza antes de la pérdida, como en una enfermedad terminal. <b>Traumático:</b> por una muerte súbita o violenta (desastre, homicidio, suicidio). <b>Complicado o patológico:</b> se estanca y deteriora la vida.", k:"Trastorno de duelo prolongado (DSM-5-TR): al menos 12 meses en adultos y 6 en niños."},
+  {t:"Kübler-Ross y Bowlby", b:"<b>Kübler-Ross (1969):</b> negación, ira, negociación, depresión y aceptación; no son lineales ni obligatorias. <b>Bowlby:</b> desde la teoría del apego, fases de embotamiento, anhelo y búsqueda, desorganización y desesperanza, y reorganización.", k:"Las etapas describen, no prescriben: cada persona tiene su ritmo."},
+  {t:"Las cuatro tareas de Worden", b:"1. Aceptar la realidad de la pérdida. 2. Elaborar el dolor. 3. Adaptarse a un mundo sin el fallecido. 4. Encontrar una conexión perdurable con el fallecido mientras se emprende una nueva vida.", k:"Hablar de tareas devuelve a la persona un rol activo."},
+  {t:"Enfoques contemporáneos", b:"<b>Stroebe y Schut:</b> proceso dual, la persona oscila entre la orientación a la pérdida y la orientación a la restauración. <b>Neimeyer:</b> el duelo como reconstrucción de significado. <b>Prigerson:</b> criterios del duelo prolongado.", k:"Distraerse a ratos también es parte sana del duelo."},
+  {t:"Factores de riesgo", b:"Muerte súbita o violenta, <b>ausencia del cuerpo</b> (desaparecidos), pérdidas múltiples, relación muy dependiente o ambivalente, poca red de apoyo, problemas de salud mental previos y rituales impedidos.", k:"En los desastres se juntan varios factores: por eso hay que prevenir."},
+  {t:"Acompañar, tratar, derivar", b:"<b>Acompañar</b> el duelo normal: escuchar, validar, facilitar rituales. <b>Tratar</b> el duelo complicado en terapia individual o grupal. <b>Derivar</b> de inmediato si hay ideas suicidas o un trastorno asociado.", k:"No todo duelo necesita terapia; todo duelo necesita compañía."}
+ ],
+ quiz:[
+  {q:"Las etapas de Kübler-Ross son:", o:["Negación, ira, negociación, depresión y aceptación","Embotamiento, anhelo, desorganización y reorganización","Aceptar, elaborar, adaptarse y reconectar","Impacto, heroica, desilusión y reconstrucción"], a:0, e:"Kübler-Ross (1969) las describió a partir de pacientes terminales; no son lineales."},
+  {q:"La primera tarea del duelo según Worden es:", o:["Aceptar la realidad de la pérdida","Encontrar una conexión perdurable","Adaptarse a un mundo sin el fallecido","Elaborar el dolor de la pérdida"], a:0, e:"Las cuatro tareas empiezan por aceptar que la pérdida es real."},
+  {q:"El modelo del proceso dual de Stroebe y Schut plantea que la persona:", o:["Oscila entre la pérdida y la restauración","Pasa por cinco etapas en orden fijo","Debe evitar todo recuerdo del fallecido","Reconstruye el significado de su vida"], a:0, e:"Alternar entre el dolor y la vida diaria es parte sana del proceso."},
+  {q:"Neimeyer entiende el duelo como:", o:["Una reconstrucción de significado","Una secuencia de cinco etapas","Un trastorno que requiere fármacos","Una oscilación entre dos polos"], a:0, e:"La persona reconstruye el sentido de su historia tras la pérdida."},
+  {q:"El duelo anticipado es el que:", o:["Empieza antes de la pérdida, como en una enfermedad terminal","Aparece años después de la pérdida, sin causa aparente","Se presenta solo cuando la muerte fue violenta","Se resuelve en menos de una semana"], a:0, e:"Se anticipa la pérdida y comienza el proceso de despedida."},
+  {q:"Una madre perdió a su hijo en un deslave y el cuerpo no fue encontrado. Es un factor de riesgo de:", o:["Duelo complicado","Duelo anticipado","Crisis evolutiva","Duelo normal"], a:0, e:"La muerte súbita y la ausencia del cuerpo dificultan aceptar la realidad de la pérdida."},
+  {q:"En el DSM-5-TR, el trastorno de duelo prolongado en adultos requiere al menos:", o:["12 meses desde la pérdida","1 mes desde la pérdida","6 semanas desde la pérdida","3 años desde la pérdida"], a:0, e:"Al menos 12 meses en adultos y 6 meses en niños y adolescentes."},
+  {q:"En el modelo de Bowlby, la fase de «anhelo y búsqueda» se caracteriza por:", o:["Añorar al fallecido y buscarlo","Reorganizar la vida con calma","Sentir aturdimiento e irrealidad","Aceptar la pérdida sin dolor"], a:0, e:"Le siguen la desorganización y desesperanza, y luego la reorganización."},
+  {q:"Ante un duelo normal, la intervención más adecuada es:", o:["Acompañar, validar y facilitar los rituales","Iniciar psicoterapia de larga duración","Indicar medicación para el insomnio","Evitar hablar del fallecido"], a:0, e:"El duelo normal se acompaña; la terapia se reserva para el duelo complicado."},
+  {q:"Un padre en duelo dice que no le encuentra sentido a seguir vivo y piensa en reunirse con su hija. Lo indicado es:", o:["Evaluar el riesgo suicida y derivar de inmediato","Normalizarlo como parte del duelo y esperar","Recomendarle que se distraiga con el trabajo","Darle de alta porque solo está triste"], a:0, e:"Las ideas suicidas requieren evaluación y derivación inmediata."}
+ ],
+ match:[["Kübler-Ross","Cinco etapas"],["Worden","Cuatro tareas"],["Bowlby","Apego y fases del duelo"],["Stroebe y Schut","Pérdida y restauración"],["Neimeyer","Reconstrucción de significado"],["Prigerson","Duelo prolongado"]],
+ caso:{titulo:"Martha, 14 meses después del deslave", intro:"Martha perdió a su esposo en el deslave. Su hija te cuenta que su madre sigue igual que el primer día: no sale, no habla de otra cosa y dejó todo como él lo dejó.",
+  pasos:[
+   {s:"¿Cómo entiendes lo que le ocurre a Martha?", o:[
+     {t:"Como un posible duelo prolongado: pasó más de un año y su vida está detenida", p:15, f:"Correcto: más de 12 meses con anhelo intenso y deterioro sugieren un trastorno de duelo prolongado."},
+     {t:"Como un duelo normal que solo necesita más tiempo", p:5, f:"El tiempo importa, pero el estancamiento y el deterioro piden una evaluación."},
+     {t:"Como una etapa de negación que pasará sola", p:0, f:"Las etapas no son un reloj: esperar sin evaluar puede agravar el cuadro."}]},
+   {s:"En la primera entrevista, Martha llora y dice que «no quiere olvidarlo». ¿Qué le respondes?", o:[
+     {t:"«No se trata de olvidarlo: podemos buscar una forma de seguir conectada con él»", p:15, f:"Es la cuarta tarea de Worden: una conexión perdurable mientras se vuelve a vivir."},
+     {t:"«Tiene que dejarlo ir para poder seguir adelante»", p:0, f:"Pedir que suelte al fallecido genera resistencia y culpa."},
+     {t:"«Ya pasó más de un año; es hora de superarlo»", p:0, f:"Presionar con plazos invalida su dolor."}]},
+   {s:"¿Qué plan propones?", o:[
+     {t:"Terapia focalizada en duelo, con evaluación del riesgo suicida y apoyo de su red", p:15, f:"El duelo complicado se trata; se evalúa el riesgo y se involucra a la familia."},
+     {t:"Que se mude de casa para no ver los recuerdos", p:0, f:"Evitar los recuerdos mantiene el duelo atascado."},
+     {t:"Una charla informativa sobre las etapas del duelo", p:5, f:"La psicoeducación ayuda, pero no basta para un duelo complicado."}]}
+  ]}
+}
+];
+
+const TRIAGE = [
+ {who:"Hombre, 40 años", txt:"Perdió a su esposa en el sismo. Dice en voz baja: «Ya no tiene sentido seguir; tengo las pastillas aquí».", c:"R", why:"Ideación suicida con plan y medios: riesgo vital inmediato.", act:"No dejarlo solo, retirar los medios y derivar de inmediato a salud mental."},
+ {who:"Joven, 22 años", txt:"Grita, golpea las paredes del albergue y amenaza a otros albergados. No se calma cuando le hablan.", c:"R", why:"Agitación con riesgo para sí y para otros.", act:"Seguridad del entorno, espacio, voz calmada y apoyo del equipo médico."},
+ {who:"Mujer, 35 años", txt:"Lleva una hora inmóvil, con la mirada fija. No responde cuando la llaman por su nombre.", c:"R", why:"Estupor disociativo: no hay contacto con el entorno.", act:"Evaluación médica inmediata y acompañamiento permanente."},
+ {who:"Hombre, 78 años", txt:"Está desorientado. Asegura que los muertos le hablan y le ordenan ir a buscarlos al río.", c:"R", why:"Síntomas psicóticos o confusión aguda, con riesgo para su vida.", act:"Mantenerlo a salvo y derivar de inmediato a valoración médica."},
+ {who:"Adolescente, 16 años", txt:"Tiene cortes recientes en los brazos que todavía sangran. Dice que se lo merece.", c:"R", why:"Autolesión activa.", act:"Atención médica de las heridas, no dejarla sola y derivación inmediata."},
+ {who:"Mujer, 29 años", txt:"Su hijo está desaparecido. Llora sin parar y respira agitada, pero responde a las preguntas y sabe dónde está.", c:"A", why:"Sufrimiento intenso por incertidumbre, sin riesgo vital inmediato.", act:"PAP prioritario: respiración, contención y conexión con el equipo de búsqueda."},
+ {who:"Niño, 6 años", txt:"Se separó de su madre durante la evacuación. Un vecino lo acompaña; el niño llora y pregunta por ella.", c:"A", why:"Menor separado de su cuidador: alta vulnerabilidad.", act:"Activar la protección y la reunificación familiar; no dejarlo solo."},
+ {who:"Mujer, 70 años", txt:"Es diabética y perdió su insulina en la inundación. Está ansiosa y repite que no sabe qué hacer, pero está orientada.", c:"A", why:"Necesidad médica sin cubrir y ansiedad intensa.", act:"Conectar de inmediato con el servicio de salud y contenerla mientras tanto."},
+ {who:"Rescatista, 33 años", txt:"Lleva tres días recuperando cuerpos. Tiene pesadillas y está irritable, aunque sigue trabajando.", c:"A", why:"Exposición extrema y repetida al trauma.", act:"Relevo y descanso, defusing con su equipo y seguimiento."},
+ {who:"Hombre, 45 años", txt:"Vio morir a su hija bajo los escombros. Está aturdido y repite «fue mi culpa». Niega ideas suicidas.", c:"A", why:"Duelo traumático en curso: alto riesgo de complicación.", act:"PAP, acompañamiento cercano y seguimiento; reevaluar el riesgo suicida."},
+ {who:"Mujer, 25 años", txt:"Siente palpitaciones y cree que se va a morir. No tiene antecedentes médicos y está orientada.", c:"A", why:"Ataque de pánico: urgencia sin riesgo vital inmediato.", act:"Descartar causa médica, respiración lenta y grounding."},
+ {who:"Mujer, 50 años", txt:"Está preocupada por su casa y duerme mal, pero ayuda a repartir la comida en el albergue.", c:"V", why:"Reacción esperable y funcional.", act:"Apoyo general, información y psicoeducación; reevaluar después."},
+ {who:"Hombre, 38 años", txt:"Está molesto por la demora de la ayuda y pide información sobre cuándo llegarán los víveres.", c:"V", why:"Malestar acorde a la situación; necesita información.", act:"Brindar información confiable y conectar con la coordinación."},
+ {who:"Estudiante, 19 años", txt:"Llora a ratos al recordar el sismo, pero conversa con sus amigos y se apoya en ellos.", c:"V", why:"Reacción esperable con buena red de apoyo.", act:"Validar, reforzar su red y explicarle qué reacciones son normales."},
+ {who:"Madre, 34 años", txt:"Pregunta cómo hablarles a sus hijos sobre lo que pasó. Está tranquila y organizada.", c:"V", why:"Busca orientación; no hay riesgo.", act:"Psicoeducación sobre las reacciones de los niños según su edad."},
+ {who:"Voluntario, 27 años", txt:"Está cansado después de un turno largo y pide permiso para descansar.", c:"V", why:"Fatiga esperable; está cuidándose.", act:"Facilitar el descanso: el autocuidado del ayudante es parte de la respuesta."}
+];
+
+const STUDENTS = ["Kevin Alban", "Rebecca Alcivar", "Nathalia Andrade", "Carlos Argudo", "Ingrid Barreros", "Alanis Cañizares", "Leydi Cordova", "Angelica Diaz", "Johanna Dominguez", "Lian Estrada", "Jordy Figueroa", "Arelys Garcia", "Maria Gonzalez", "Mercy Guevara", "Paula Guevara", "Christopher Gutierrez", "Kristel Intriago", "Luis Loaiza", "Edison Loor", "Rebecca Miño", "Danna Obando", "Cristhian Ocampo", "Anthony Puma", "Erick Quimis", "Sergio Reyna", "Karime Rivera", "Jericson Sanchez", "Geovanna Santana", "Carlos Yepez"];
+
+const LEVELS = [{v:0,l:"No lo hizo"},{v:1,l:"A medias"},{v:2,l:"Logrado"}];
+
+const RETOS = [
+ {id:"validacion", nombre:"Palabra de validación", modulo:"PAP · Escucha activa", seg:45,
+  consigna:"Tu compañero es una persona afectada. Escucha lo que te dice y respóndele con una frase de validación.",
+  escenas:["«Perdí mi casa y no sé qué voy a hacer con mis hijos.»","«Me siento culpable: yo salí y mi mamá se quedó adentro.»","«Todos me dicen que tengo suerte de estar vivo, pero yo no siento eso.»","«Tengo miedo de dormir; cada ruido me parece otra réplica.»"],
+  criterios:["Nombra la emoción que escucha","No minimiza ni promete («todo va a estar bien»)","Tono cálido y contacto visual","Ofrece presencia o una ayuda concreta"]},
+ {id:"parafraseo", nombre:"Parafraseo", modulo:"PAP · Escucha activa", seg:60,
+  consigna:"Escucha con atención a tu compañero y repite con tus palabras lo que te contó, incluida la emoción.",
+  escenas:["«Llevo dos días buscando a mi hermano; nadie me dice nada y ya no duermo.»","«Perdí el puesto del mercado; era lo único que teníamos para comer.»","«Mis hijos no paran de llorar y yo no sé cómo calmarlos; me siento inútil.»"],
+  criterios:["Recoge lo que pasó (el contenido)","Recoge la emoción","Usa palabras del compañero","No agrega juicios ni consejos"]},
+ {id:"respiracion", nombre:"Respiración guiada", modulo:"PAP · ABCDE (letra B)", seg:60,
+  consigna:"Tu compañero respira agitado. Guíalo durante un minuto con respiración lenta.",
+  escenas:["Actúa como alguien que hiperventila: respira rápido y di «siento que el corazón me va a explotar»."],
+  criterios:["Explica para qué sirve respirar lento","Ritmo lento y claro","Voz calmada y pausada","Comprueba cómo se siente al final"]},
+ {id:"grounding", nombre:"Anclaje 5-4-3-2-1", modulo:"PAP · Técnicas", seg:75,
+  consigna:"Tu compañero está desconectado («esto no es real»). Llévalo al aquí y ahora con el anclaje 5-4-3-2-1.",
+  escenas:["Actúa con la mirada perdida y repite «esto no es real… esto no es real»."],
+  criterios:["Sigue el orden: ver, tocar, oír, oler, saborear","Usa objetos reales del aula","Voz calmada, sin prisa","Comprueba al final cómo está"]},
+ {id:"prohibida", nombre:"Frase prohibida", modulo:"PAP · Lo que no se dice", seg:45,
+  consigna:"Lee la frase que te toca: explica por qué no se dice en los PAP y reemplázala por una adecuada.",
+  escenas:["«Tranquilo, todo va a estar bien.»","«Sé exactamente cómo te sientes.»","«Al menos estás vivo.»","«No llores, tienes que ser fuerte por tus hijos.»","«Cuéntame con detalle todo lo que viste.»"],
+  criterios:["Explica por qué no se dice","Propone una alternativa adecuada","La alternativa valida la emoción","Lo dice con naturalidad"]},
+ {id:"contacto", nombre:"Primer contacto", modulo:"Slaikeu · Contacto psicológico", seg:45,
+  consigna:"Tu compañero está sentado solo en un albergue. Acércate e inicia el contacto psicológico.",
+  escenas:["Actúa como una persona callada, mirando al piso, con una mochila mojada."],
+  criterios:["Se presenta con nombre y rol","Pide permiso para acercarse","Ofrece algo práctico (agua, abrigo, avisar a alguien)","No presiona a contar lo que pasó"]},
+ {id:"nino", nombre:"Explícale a un niño", modulo:"PAP · Poblaciones específicas", seg:60,
+  consigna:"Tu compañero actúa como un niño de 6 años. Respóndele como lo harías en los PAP.",
+  escenas:["Con voz de niño: «¿Por qué se cayó mi casa? ¿Mi mamá va a volver?»","Con voz de niño: «¿Va a temblar otra vez esta noche?»"],
+  criterios:["Se pone a su altura y usa palabras simples","Dice la verdad según su edad, sin prometer","Le da seguridad y una rutina","Lo conecta con su cuidador"]},
+ {id:"duelo", nombre:"Acompañar el duelo", modulo:"Duelo · Worden", seg:60,
+  consigna:"Tu compañero está en duelo. Respóndele acompañándolo, sin poner plazos.",
+  escenas:["«Ya pasó un año y todos me dicen que lo supere, pero yo no quiero olvidarla.»","«Desde que murió mi papá no puedo entrar a su cuarto.»","«Nunca encontraron el cuerpo de mi hijo; no puedo despedirme.»"],
+  criterios:["Valida sin poner plazos","No le pide «soltar» ni «superar»","Propone una forma de conexión o de despedida","Tono respetuoso y pausado"]},
+ {id:"triaje", nombre:"Triaje en voz alta", modulo:"Triaje psicológico", seg:30,
+  consigna:"Escucha el caso que te lee tu compañero. Di el color (rojo, amarillo o verde), por qué y tu primera acción.",
+  escenas:"TRIAJE",
+  criterios:["Color correcto","Justifica con el criterio","Primera acción adecuada","Decide en menos de 30 segundos"]},
+ {id:"explica", nombre:"Explícalo en 30 segundos", modulo:"Repaso de conceptos", seg:30,
+  consigna:"Explica el concepto que te toca, con un ejemplo, en 30 segundos.",
+  escenas:[
+   "Emergencia vs. urgencia → La emergencia tiene riesgo vital inmediato y se actúa en minutos; la urgencia no tiene riesgo vital, pero requiere atención en horas.",
+   "Crisis evolutiva vs. circunstancial → La evolutiva es previsible y ligada al ciclo vital (jubilación); la circunstancial es imprevista y externa (sismo).",
+   "TEA vs. TEPT → TEA: síntomas entre 3 días y 1 mes tras el trauma. TEPT: más de 1 mes y afectan la vida diaria.",
+   "Pirámide del IASC → Cuatro capas: servicios básicos y seguridad; apoyo comunitario y familiar; apoyo focalizado no especializado; servicios especializados para una minoría.",
+   "Proceso dual de Stroebe y Schut → En el duelo la persona oscila entre la orientación a la pérdida y la orientación a la restauración.",
+   "Las cuatro tareas de Worden → Aceptar la realidad de la pérdida, elaborar el dolor, adaptarse a un mundo sin el fallecido y encontrar una conexión perdurable.",
+   "Desastre vs. catástrofe → El desastre supera la capacidad local y pide ayuda externa; la catástrofe desarticula las estructuras sociales y desborda la capacidad regional o nacional.",
+   "Crecimiento postraumático → Cambios positivos que surgen de la lucha con el trauma (Tedeschi y Calhoun): relaciones, fortaleza, nuevas posibilidades, espiritualidad y aprecio por la vida."
+  ],
+  criterios:["El concepto es correcto","Da un ejemplo pertinente","Lo explica claro y ordenado","Termina dentro del tiempo"]}
+];
+
+const B_FRASES = [
+ {t:"«Veo que tiene mucho miedo; estoy aquí con usted.»", ok:true},
+ {t:"«¿Quiere un poco de agua? ¿A quién le gustaría avisar?»", ok:true},
+ {t:"«Es comprensible que se sienta así después de lo que pasó.»", ok:true},
+ {t:"«Podemos ir paso a paso: ¿qué es lo que más le preocupa ahora?»", ok:true},
+ {t:"«Tranquilo, todo va a estar bien.»", ok:false},
+ {t:"«Sé exactamente cómo te sientes.»", ok:false},
+ {t:"«Al menos estás vivo.»", ok:false},
+ {t:"«Cuéntame con detalle todo lo que viste.»", ok:false},
+ {t:"«No llores, tienes que ser fuerte por tus hijos.»", ok:false}
+];
+const B_RELOJ = [
+ {d:1, s:"Duerme mal y tiene miedo, pero cuida a sus hijos y busca ayuda.", a:0},
+ {d:2, s:"Llora a ratos y está preocupada por su casa; conversa con su familia.", a:0},
+ {d:12, s:"Tiene flashbacks, evita la zona, se sobresalta y siente que todo es irreal.", a:1},
+ {d:20, s:"Pesadillas, evitación y alerta constante que le impiden trabajar.", a:1},
+ {d:75, s:"Recuerdos intrusivos, evitación y no ha vuelto a trabajar.", a:2},
+ {d:120, s:"Pesadillas, irritabilidad y evita los edificios altos desde el sismo.", a:2}
+];
+const B_RELOJ_OPC = ["Reacción esperable","TEA","TEPT"];
+const B_IASC = [
+ ["Agua segura, alimentos y un albergue seguro",1],["Kits de higiene, abrigo y refugio",1],
+ ["Reunificación familiar y espacios amigables para niños",2],["Rituales comunitarios y grupos de apoyo vecinal",2],
+ ["PAP brindados por voluntarios capacitados",3],["Seguimiento de casos por el centro de salud de primer nivel",3],
+ ["Atención psiquiátrica para una persona con psicosis",4],["Psicoterapia especializada para un TEPT",4]
+];
+const B_FASES = ["Amenaza y advertencia","Impacto","Heroica","Luna de miel","Desilusión","Reconstrucción"];
+const B_FASE_CASOS = [
+ ["Circulan rumores y la gente refuerza sus casas ante la alerta del volcán",0],
+ ["El sismo sacude la ciudad: shock, gritos y confusión",1],
+ ["Los vecinos sacan a otros de los escombros sin descansar",2],
+ ["Llegan donaciones y periodistas; todos se sienten unidos",3],
+ ["La ayuda se retira; aparecen el cansancio y los conflictos",4],
+ ["Años de rehacer casas, trabajos y rutinas",5]
+];
+const B_DUELO = [
+ ["Negación, ira, negociación, depresión y aceptación","Kübler-Ross"],
+ ["Aceptar la realidad, elaborar el dolor, adaptarse y reconectar","Worden"],
+ ["Oscilar entre la pérdida y la restauración","Stroebe y Schut"],
+ ["Reconstruir el significado de la propia historia","Neimeyer"],
+ ["Embotamiento, anhelo y búsqueda, desorganización y reorganización","Bowlby"],
+ ["Criterios del trastorno de duelo prolongado","Prigerson"]
+];
+const B_SEQ = {
+ par:["Contacto psicológico","Dimensiones del problema","Posibles soluciones","Acción concreta","Seguimiento"],
+ impar:["Escucha activa","Ventilación","Categorización de necesidades","Derivación a redes","Psicoeducación"]
+};
+const B_COLORES = {rojo:"#c62828",amarillo:"#e8a400",verde:"#2e7d32",azul:"#1e5aa8",blanco:"#f2f2f2"};
+
+{
+const WEBHOOK_URL = ""; // Opcional: URL de Google Apps Script para enviar cada resultado a Google Sheets
+const DOCENTE_PASS = "palma2025";
+const LS = "brigadapsi_v1";
+const app = document.getElementById("app");
+const modalEl = document.getElementById("modal");
+
+/* ---------- utilidades ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+const now = () => new Date().toLocaleString("es-EC");
+const starsOf = p => p >= .9 ? 3 : p >= .7 ? 2 : p >= .5 ? 1 : 0;
+const starTxt = n => "★".repeat(n) + "☆".repeat(3 - n);
+
+let S = {player: "", prog: {}, log: [], peer: [], turnos: {}};
+try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+function send(rec) {
+  if (!WEBHOOK_URL) return;
+  try { fetch(WEBHOOK_URL, {method: "POST", mode: "no-cors", body: JSON.stringify(rec)}); } catch (e) {}
+}
+function logIndiv(actividad, puntaje, max) {
+  const rec = {tipo: "individual", fecha: now(), estudiante: S.player || "Sin nombre", actividad, puntaje, max, nota: fmt(puntaje / max * 10)};
+  S.log.push(rec); save(); send(rec);
+}
+function logPeer(rec) { rec.tipo = "pares"; rec.fecha = now(); S.peer.push(rec); save(); send(rec); }
+function setProg(key, stars, score) {
+  const p = S.prog[key] || {stars: 0, best: 0};
+  p.stars = Math.max(p.stars, stars); p.best = Math.max(p.best, score); S.prog[key] = p; save();
+}
+const xp = () => S.log.filter(r => r.estudiante === S.player).reduce((a, r) => a + Number(r.puntaje || 0), 0);
+const totalStars = () => Object.values(S.prog).reduce((a, p) => a + (p.stars || 0), 0);
+
+let timers = [];
+function clearTimers() { timers.forEach(t => clearInterval(t)); timers = []; }
+
+function status() {
+  document.getElementById("status").innerHTML =
+    `<span class="pill">${S.player ? esc(S.player) : "Sin jugador"}</span><span class="pill">${xp()} XP</span><span class="pill">${totalStars()} ★</span><button data-act="home">Base</button>`;
+}
+
+/* ---------- navegación ---------- */
+const VIEWS = {};
+function go(view, arg) {
+  clearTimers();
+  if (view === "manual") { if (location.hash !== "#manual") history.replaceState(null, "", "#manual"); }
+  else if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  VIEWS[view](arg);
+  status();
+  window.scrollTo({top: 0});
+}
+
+/* ---------- inicio ---------- */
+const HERO_SVG = `<svg viewBox="0 0 420 300" role="img" aria-label="Tarjeta de triaje de campo con franjas roja, amarilla y verde">
+ <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f3e6df"/></linearGradient></defs>
+ <path d="M60 40 C150 0 250 0 330 40" fill="none" stroke="#8e1414" stroke-width="4" stroke-dasharray="6 6"/>
+ <g transform="rotate(-6 210 160)">
+  <rect x="120" y="40" width="190" height="240" rx="18" fill="rgba(0,0,0,.12)" transform="translate(8 10)"/>
+  <rect x="120" y="40" width="190" height="240" rx="18" fill="url(#g1)" stroke="#e5cfc6" stroke-width="2"/>
+  <circle cx="215" cy="66" r="11" fill="#fbf6f1" stroke="#d9c2b8" stroke-width="4"/>
+  <text x="215" y="110" text-anchor="middle" font-family="Fraunces,serif" font-size="26" font-weight="800" fill="#22181a">TRIAJE</text>
+  <text x="215" y="132" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#6b5a57">psicológico de campo</text>
+  <rect x="140" y="150" width="150" height="10" rx="5" fill="#ead9d1"/><rect x="140" y="168" width="110" height="10" rx="5" fill="#ead9d1"/>
+  <rect x="120" y="198" width="190" height="26" fill="#c62828"/><rect x="120" y="224" width="190" height="26" fill="#e8a400"/>
+  <path d="M120 250 h190 v12 a18 18 0 0 1 -18 18 h-154 a18 18 0 0 1 -18 -18z" fill="#2e7d32"/>
+ </g>
+ <g transform="translate(300 170) rotate(10)"><rect width="96" height="96" rx="20" fill="#c62828"/><rect x="38" y="16" width="20" height="64" rx="4" fill="#fff"/><rect x="16" y="38" width="64" height="20" rx="4" fill="#fff"/></g>
+ <g transform="translate(18 150)"><circle cx="44" cy="44" r="44" fill="#22181a"/><text x="44" y="52" text-anchor="middle" font-family="Fraunces,serif" font-size="22" font-weight="800" fill="#fbf6f1">PAP</text></g>
+</svg>`;
+
+VIEWS.home = () => {
+  const opts = STUDENTS.map(n => `<option ${S.player === n ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const otro = S.player && !STUDENTS.includes(S.player) ? esc(S.player) : "";
+  const tags = MODULES.map(m => {
+    const keys = ["quiz", "match", "caso"].map(k => (S.prog[m.id + "_" + k] || {}).stars || 0);
+    const st = keys.reduce((a, b) => a + b, 0);
+    return `<button class="tag" data-act="mod" data-id="${m.id}"><span class="u">${m.unit}</span><h3>${esc(m.title)}</h3><p>${esc(m.tag)}</p><span class="stars"><b>${starTxt(Math.round(st / 3))}</b> · ${st}/9 estrellas</span><div class="strip"><i style="background:${st >= 3 ? "var(--red)" : "var(--line)"}"></i><i style="background:${st >= 6 ? "var(--yel)" : "var(--line)"}"></i><i style="background:${st >= 9 ? "var(--grn)" : "var(--line)"}"></i></div></button>`;
+  }).join("");
+  const tri = S.prog.triaje || {stars: 0, best: 0};
+  app.innerHTML = `
+  <section class="hero">
+    <div>
+      <h1>Brigada PSI: aprende Psicología de Emergencias jugando</h1>
+      <p class="muted">Cuatro módulos del sílabo, un simulador de triaje psicológico y retos en parejas donde tu compañero decide tu nota.</p>
+      <div class="who card">
+        <label for="pl"><b>¿Quién juega?</b></label>
+        <select id="pl"><option value="">Elige tu nombre</option>${opts}<option value="__otro">Otro estudiante…</option></select>
+        <input id="plOtro" placeholder="Escribe tu nombre y apellido" value="${otro}" ${otro ? "" : "hidden"}>
+        <button class="btn" data-act="setplayer">Guardar jugador</button>
+      </div>
+    </div>
+    ${HERO_SVG}
+  </section>
+  <h2>Misiones individuales</h2>
+  <div class="board">${tags}
+    <button class="tag big" data-act="triaje"><span class="u">Simulador</span><h3>Triaje psicológico en el albergue</h3><p>Llegan afectados uno tras otro. Clasifícalos en rojo, amarillo o verde antes de que se acabe el tiempo.</p><span class="stars"><b>${starTxt(tri.stars)}</b> · mejor puntaje ${tri.best}</span><div class="strip"><i style="background:var(--red)"></i><i style="background:var(--yel)"></i><i style="background:var(--grn)"></i></div></button>
+  </div>
+  <h2 style="margin-top:34px">Retos en pareja y en clase</h2>
+  <div class="board">
+    <button class="tag" data-act="ruleta"><span class="u">Tu compañero te califica</span><h3>Ruleta de la brigada</h3><p>La ruleta elige quién actúa y quién evalúa: validación, parafraseo, respiración, frase prohibida, triaje en voz alta y más.</p></button>
+    <button class="tag" data-act="bomba"><span class="u">Cooperativo contra el reloj</span><h3>Desactiva la bomba de crisis</h3><p>Uno ve la bomba, el otro tiene el manual. Resuelvan los casos hablando antes de que explote.</p></button>
+    <button class="tag" data-act="manual"><span class="u">Para el experto</span><h3>Manual de desactivación</h3><p>Ábrelo en otro celular con la misma dirección terminada en #manual.</p></button>
+    <button class="tag" data-act="notas"><span class="u">Registro</span><h3>Notas de la clase</h3><p>Notas entre pares, promedios por estudiante e historial.</p></button>
+    <button class="tag" data-act="docente"><span class="u">Solo docente</span><h3>Panel docente</h3><p>Resultados de todas las actividades y exportación CSV.</p></button>
+  </div>`;
+};
+
+/* ---------- módulo ---------- */
+let MOD = null, TAB = "aprende";
+VIEWS.mod = (id) => {
+  MOD = MODULES.find(m => m.id === id) || MOD;
+  const t = [["aprende", "Aprende"], ["quiz", "Rescate contrarreloj"], ["match", "Conecta la red"], ["caso", "Decisiones en campo"]];
+  app.innerHTML = `<p class="muted">${MOD.unit}</p><h1>${esc(MOD.title)}</h1>
+   <div class="tabs">${t.map(([k, l]) => { const s = (S.prog[MOD.id + "_" + k] || {}).stars; return `<button class="${TAB === k ? "on" : ""}" data-act="tab" data-tab="${k}">${l}${k !== "aprende" ? ` <span>${starTxt(s || 0)}</span>` : ""}</button>`; }).join("")}</div>
+   <div id="pane"></div>`;
+  ({aprende: paneLearn, quiz: startQuiz, match: startMatch, caso: startCaso})[TAB]();
+};
+function paneLearn() {
+  document.getElementById("pane").innerHTML = `<div class="lesson">${MOD.lessons.map((l, i) => `<article class="card"><h3>${i + 1}. ${esc(l.t)}</h3><p>${l.b}</p><div class="key">${esc(l.k)}</div></article>`).join("")}
+   <div class="row"><button class="btn" data-act="tab" data-tab="quiz">Ir al reto: Rescate contrarreloj</button></div></div>`;
+}
+
+/* quiz */
+let Q = null;
+function startQuiz() {
+  Q = {items: shuffle(MOD.quiz).map(q => { const o = shuffle(q.o.map((t, i) => ({t, ok: i === q.a}))); return {q: q.q, o, e: q.e}; }), i: 0, score: 0, ok: 0, lives: 3, t: 25, locked: false};
+  drawQuiz();
+}
+function drawQuiz() {
+  clearTimers();
+  const pane = document.getElementById("pane");
+  if (Q.i >= Q.items.length || Q.lives <= 0) return endQuiz();
+  const it = Q.items[Q.i]; Q.t = 25; Q.locked = false;
+  pane.innerHTML = `<div class="q card"><div class="hud"><span>Pregunta ${Q.i + 1} de ${Q.items.length}</span><span>Vidas ${"♥".repeat(Q.lives)}${"♡".repeat(3 - Q.lives)}</span><span>${Q.score} pts</span><span class="timer" id="qt">25 s</span></div>
+   <div class="prog"><i style="width:${Q.i / Q.items.length * 100}%"></i></div><h3>${esc(it.q)}</h3>
+   <div class="opts">${it.o.map((o, k) => `<button class="opt" data-act="qans" data-k="${k}">${esc(o.t)}</button>`).join("")}</div><div id="qfb"></div></div>`;
+  timers.push(setInterval(() => { Q.t--; const el = document.getElementById("qt"); if (el) el.textContent = Q.t + " s"; if (Q.t <= 0) answerQuiz(-1); }, 1000));
+}
+function answerQuiz(k) {
+  if (Q.locked) return; Q.locked = true; clearTimers();
+  const it = Q.items[Q.i]; const ok = k >= 0 && it.o[k].ok;
+  document.querySelectorAll("#pane .opt").forEach((b, j) => { b.disabled = true; if (it.o[j].ok) b.classList.add("ok"); else if (j === k) b.classList.add("bad"); });
+  if (ok) { Q.ok++; Q.score += 10 + Math.floor(Q.t / 5); } else Q.lives--;
+  document.getElementById("qfb").innerHTML = `<div class="fb"><b>${ok ? "¡Correcto!" : k < 0 ? "Se acabó el tiempo." : "No es correcto."}</b> ${esc(it.e)}</div><div class="row" style="margin-top:12px"><button class="btn" data-act="qnext">${Q.lives <= 0 ? "Ver resultado" : "Siguiente"}</button></div>`;
+}
+function endQuiz() {
+  const max = Q.items.length * 15, pct = Q.ok / Q.items.length, st = starsOf(pct);
+  setProg(MOD.id + "_quiz", st, Q.score); logIndiv(MOD.short + " · Rescate contrarreloj", Q.score, max);
+  resultBox(`${Q.ok} de ${Q.items.length} correctas`, Q.score + " pts", st, Q.lives <= 0 ? "Te quedaste sin vidas. Repasa las tarjetas de Aprende y vuelve a intentarlo." : "Buen trabajo, brigadista.", "match");
+}
+function resultBox(t1, big, st, msg, next) {
+  status();
+  document.getElementById("pane").innerHTML = `<div class="result card"><p class="muted">${esc(t1)}</p><div class="big-n">${esc(big)}</div><p style="font-size:28px;color:var(--yel)">${starTxt(st)}</p><p>${esc(msg)}</p>
+   <div class="row" style="justify-content:center"><button class="btn ghost" data-act="tab" data-tab="${TAB}">Repetir</button>${next ? `<button class="btn" data-act="tab" data-tab="${next}">Siguiente reto</button>` : `<button class="btn" data-act="home">Volver a la base</button>`}</div></div>`;
+}
+
+/* match */
+let M = null;
+function startMatch() {
+  M = {pairs: MOD.match, left: shuffle(MOD.match.map((p, i) => ({t: p[0], i}))), right: shuffle(MOD.match.map((p, i) => ({t: p[1], i}))), sel: null, done: new Set(), err: 0};
+  drawMatch();
+}
+function drawMatch() {
+  document.getElementById("pane").innerHTML = `<div class="card" style="max-width:860px"><div class="hud"><span>Une cada concepto con su pareja</span><span>Errores: ${M.err}</span><span>${M.done.size}/${M.pairs.length}</span></div>
+   <div class="match"><div class="opts">${M.left.map(o => `<button class="opt ${M.done.has(o.i) ? "done" : ""} ${M.sel === o.i ? "sel" : ""}" data-act="ml" data-i="${o.i}" ${M.done.has(o.i) ? "disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>
+   <div class="opts">${M.right.map(o => `<button class="opt ${M.done.has(o.i) ? "done" : ""}" data-act="mr" data-i="${o.i}" ${M.done.has(o.i) ? "disabled" : ""}>${esc(o.t)}</button>`).join("")}</div></div>
+   <p class="muted" style="margin-top:12px">Toca primero un concepto de la izquierda y luego su pareja de la derecha.</p></div>`;
+}
+function matchRight(i, btn) {
+  if (M.sel === null) return;
+  if (i === M.sel) { M.done.add(i); M.sel = null; }
+  else { M.err++; btn.classList.add("bad"); setTimeout(() => { M.sel = null; drawMatch(); }, 450); return; }
+  if (M.done.size === M.pairs.length) {
+    const score = Math.max(0, 60 - M.err * 10), st = M.err === 0 ? 3 : M.err <= 2 ? 2 : M.err <= 4 ? 1 : 0;
+    setProg(MOD.id + "_match", st, score); logIndiv(MOD.short + " · Conecta la red", score, 60);
+    return resultBox(`${M.err} errores`, score + " pts", st, "Red conectada.", "caso");
+  }
+  drawMatch();
+}
+
+/* caso */
+let C = null;
+function startCaso() { C = {i: 0, score: 0, answered: false}; drawCaso(); }
+function drawCaso() {
+  const c = MOD.caso, st = c.pasos[C.i];
+  document.getElementById("pane").innerHTML = `<div class="q card"><p class="role">Caso</p><h3>${esc(c.titulo)}</h3><p class="muted">${esc(c.intro)}</p>
+   <div class="prog"><i style="width:${C.i / c.pasos.length * 100}%"></i></div><h3>${esc(st.s)}</h3>
+   <div class="opts">${st.ord.map((k, j) => `<button class="opt" data-act="cans" data-k="${k}">${esc(st.o[k].t)}</button>`).join("")}</div><div id="cfb"></div></div>`;
+}
+function caseAns(k) {
+  if (C.answered) return; C.answered = true;
+  const st = MOD.caso.pasos[C.i], o = st.o[k]; C.score += o.p;
+  document.querySelectorAll("#pane .opt").forEach(b => { b.disabled = true; const kk = +b.dataset.k; if (kk === k) b.classList.add(o.p >= 15 ? "ok" : "bad"); else if (st.o[kk].p >= 15) b.classList.add("ok"); });
+  document.getElementById("cfb").innerHTML = `<div class="fb"><b>${o.p >= 15 ? "Decisión acertada (+15)" : o.p > 0 ? `Aceptable (+${o.p})` : "Decisión riesgosa (+0)"}.</b> ${esc(o.f)}</div><div class="row" style="margin-top:12px"><button class="btn" data-act="cnext">${C.i + 1 < MOD.caso.pasos.length ? "Siguiente decisión" : "Ver resultado"}</button></div>`;
+}
+function caseNext() {
+  C.i++; C.answered = false;
+  if (C.i < MOD.caso.pasos.length) { prepCaso(); return drawCaso(); }
+  const max = MOD.caso.pasos.length * 15, st = starsOf(C.score / max);
+  setProg(MOD.id + "_caso", st, C.score); logIndiv(MOD.short + " · Decisiones en campo", C.score, max);
+  resultBox("Caso resuelto", C.score + "/" + max, st, "Cada decisión en campo cuenta.", null);
+}
+function prepCaso() { MOD.caso.pasos.forEach(p => { if (!p.ord) p.ord = shuffle(p.o.map((_, i) => i)); }); MOD.caso.pasos[C.i].ord = shuffle(MOD.caso.pasos[C.i].o.map((_, i) => i)); }
+const _startCaso = startCaso;
+startCaso = function () { C = {i: 0, score: 0, answered: false}; prepCaso(); drawCaso(); };
+
+/* ---------- triaje ---------- */
+const TRI_INFO = `<div class="crit">
+ <div class="card cr"><h3>Rojo · inmediata</h3><p>Emergencia psicológica: riesgo para su vida o la de otros, o pérdida de contacto con la realidad. Ideas suicidas con plan, autolesión, agitación agresiva, psicosis o confusión, estupor disociativo.</p><p class="muted">Acción: no dejarlo solo, seguridad y derivación inmediata.</p></div>
+ <div class="card ca"><h3>Amarillo · prioritaria</h3><p>Urgencia: sufrimiento intenso sin riesgo vital inmediato, o gran exposición o pérdida. Pánico, llanto incontrolable pero orientado, familiar desaparecido o muerto, niño separado, necesidad médica sin cubrir.</p><p class="muted">Acción: PAP en minutos u horas, contención, conexión y seguimiento.</p></div>
+ <div class="card cv"><h3>Verde · diferible</h3><p>Reacción esperable: malestar acorde a la situación, orientado y funcional; puede ayudar a otros.</p><p class="muted">Acción: apoyo general, información, psicoeducación y redes; reevaluar.</p></div></div>`;
+let T = null;
+VIEWS.triaje = () => {
+  app.innerHTML = `<p class="muted">Simulador</p><h1>Triaje psicológico en el albergue</h1>
+  <p>El triaje psicológico ordena <b>a quién atender primero</b> según el riesgo, siguiendo la lógica de emergencia y urgencia que vimos en clase. Lee los criterios y empieza: tienes 20 segundos por persona.</p>${TRI_INFO}
+  <div class="key">El error más peligroso es el <b>sub-triaje</b>: clasificar como verde o amarillo a alguien que está en rojo. El triaje es dinámico: siempre se reevalúa.</div>
+  <div class="row" style="margin-top:18px"><button class="btn" data-act="tstart">Empezar turno (10 personas)</button></div>`;
+};
+function triStart() {
+  const R = shuffle(TRIAGE.filter(c => c.c === "R")).slice(0, 3), rest = shuffle(TRIAGE.filter(c => !R.includes(c))).slice(0, 7);
+  T = {cards: shuffle(R.concat(rest)), i: 0, score: 0, ok: 0, sub: 0, sobre: 0, t: 20, locked: false};
+  triDraw();
+}
+const COLN = {R: "Rojo", A: "Amarillo", V: "Verde"}, RANK = {R: 3, A: 2, V: 1};
+function triDraw() {
+  clearTimers();
+  if (T.i >= T.cards.length) return triEnd();
+  const c = T.cards[T.i]; T.t = 20; T.locked = false;
+  app.innerHTML = `<div class="hud" style="justify-content:center"><span>Persona ${T.i + 1} de ${T.cards.length}</span><span>${T.score} pts</span><span class="timer" id="tt">20 s</span></div>
+   <div class="tri-card"><div class="hd"><b>${esc(c.who)}</b><span>Albergue · ficha ${String(T.i + 1).padStart(2, "0")}</span></div>
+   <div class="bd">${esc(c.txt)}</div>
+   <div class="tri-btns"><button class="cR" data-act="tans" data-c="R">ROJO</button><button class="cA" data-act="tans" data-c="A">AMARILLO</button><button class="cV" data-act="tans" data-c="V">VERDE</button></div></div>
+   <div id="tfb" style="max-width:640px;margin:14px auto 0"></div>`;
+  timers.push(setInterval(() => { T.t--; const el = document.getElementById("tt"); if (el) el.textContent = T.t + " s"; if (T.t <= 0) triAns(null); }, 1000));
+}
+function triAns(col) {
+  if (T.locked) return; T.locked = true; clearTimers();
+  const c = T.cards[T.i], ok = col === c.c; let note = "";
+  if (ok) { T.ok++; T.score += 10 + Math.floor(T.t / 4); }
+  else if (col && RANK[col] < RANK[c.c]) { T.sub++; T.score = Math.max(0, T.score - 5); note = " Sub-triaje: subestimaste el riesgo (−5)."; }
+  else if (col) { T.sobre++; note = " Sobre-triaje: priorizaste de más; no es grave, pero consume recursos."; }
+  else note = " Se acabó el tiempo: en campo, dudar también tiene costo.";
+  document.querySelectorAll(".tri-btns button").forEach(b => { b.disabled = true; b.style.opacity = b.dataset.c === c.c ? "1" : ".35"; });
+  document.getElementById("tfb").innerHTML = `<div class="card"><b>${ok ? "¡Bien clasificado!" : "Era " + COLN[c.c] + "."}</b>${esc(note)}<p><b>Por qué:</b> ${esc(c.why)}</p><p><b>Primera acción:</b> ${esc(c.act)}</p><button class="btn" data-act="tnext">${T.i + 1 < T.cards.length ? "Siguiente persona" : "Ver resultado"}</button></div>`;
+}
+function triEnd() {
+  const max = T.cards.length * 15, st = T.sub ? Math.min(starsOf(T.ok / T.cards.length), 2) : starsOf(T.ok / T.cards.length);
+  setProg("triaje", st, T.score); logIndiv("Triaje psicológico", T.score, max); status();
+  app.innerHTML = `<div class="result card"><p class="muted">Turno terminado</p><div class="big-n">${T.ok}/${T.cards.length}</div><p style="font-size:28px;color:var(--yel)">${starTxt(st)}</p>
+   <p>${T.score} puntos · sub-triajes: <b>${T.sub}</b> · sobre-triajes: <b>${T.sobre}</b></p><p class="muted">${T.sub ? "Ojo: un sub-triaje limita tus estrellas a dos. Revisa los criterios del rojo." : "Sin sub-triajes: nadie en riesgo quedó sin atención."}</p>
+   <div class="row" style="justify-content:center"><button class="btn ghost" data-act="triaje">Ver criterios</button><button class="btn" data-act="tstart">Otro turno</button></div></div>`;
+}
+
+/* ---------- ruleta entre pares ---------- */
+let R = null;
+const presentes = () => S.presentes && S.presentes.length >= 2 ? S.presentes : STUDENTS.slice();
+VIEWS.ruleta = () => {
+  const pres = presentes();
+  app.innerHTML = `<p class="muted">Tu compañero te califica</p><h1>Ruleta de la brigada</h1>
+  <p>La ruleta elige a quien <b>actúa</b> y a quien <b>evalúa</b>. El evaluador hace de persona afectada, escucha y califica con la rúbrica. La nota que sale es la que el participante se pone.</p>
+  <div class="card"><h3>¿Quiénes están en clase?</h3><div class="names">${STUDENTS.map(n => `<label><input type="checkbox" class="pres" value="${esc(n)}" ${pres.includes(n) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>
+  <div class="row" style="margin-top:14px"><label for="retoSel"><b>Reto:</b></label><select id="retoSel" style="min-height:44px;border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:var(--card);color:var(--ink)"><option value="">Al azar</option>${RETOS.map(r => `<option value="${r.id}">${esc(r.nombre)}</option>`).join("")}</select></div></div>
+  <div class="split" style="margin-top:18px"><div><p class="role">Participante</p><div class="slot" id="sp">?</div></div><div><p class="role">Evaluador</p><div class="slot" id="se">?</div></div></div>
+  <div class="row" style="margin-top:18px"><button class="btn" data-act="spin">Girar la ruleta</button><button class="btn ghost" data-act="notas">Ver notas</button></div>`;
+};
+function chooseNext(pres) {
+  const t = S.turnos;
+  const minP = Math.min(...pres.map(n => (t[n] || {p: 0}).p || 0));
+  const part = pick(pres.filter(n => ((t[n] || {}).p || 0) === minP));
+  const others = pres.filter(n => n !== part), minE = Math.min(...others.map(n => (t[n] || {}).e || 0));
+  const evalr = pick(others.filter(n => ((t[n] || {}).e || 0) === minE));
+  return [part, evalr];
+}
+function spin() {
+  const pres = [...document.querySelectorAll(".pres:checked")].map(i => i.value);
+  if (pres.length < 2) { toast("Marca al menos dos estudiantes."); return; }
+  S.presentes = pres; save();
+  const rid = document.getElementById("retoSel").value;
+  const reto = rid ? RETOS.find(r => r.id === rid) : pick(RETOS);
+  const [p, e] = chooseNext(pres);
+  const sp = document.getElementById("sp"), se = document.getElementById("se");
+  sp.classList.add("spin"); se.classList.add("spin");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let n = 0;
+  const iv = setInterval(() => { sp.textContent = pick(pres); se.textContent = pick(pres); if (++n > (reduce ? 1 : 16)) { clearInterval(iv); sp.textContent = p; se.textContent = e; sp.classList.remove("spin"); se.classList.remove("spin"); setTimeout(() => showReto(p, e, reto), 700); } }, 90);
+  timers.push(iv);
+}
+function showReto(p, e, reto) {
+  let escena, clave = "";
+  if (reto.escenas === "TRIAJE") { const c = pick(TRIAGE); escena = `Lee en voz alta: ${c.who}. ${c.txt}`; clave = `Respuesta: ${COLN[c.c]}. ${c.why} Primera acción: ${c.act}`; }
+  else { escena = pick(reto.escenas); if (escena.includes(" → ")) { const [a, b] = escena.split(" → "); escena = a; clave = b; } }
+  R = {p, e, reto, escena, clave, lv: reto.criterios.map(() => null), t: reto.seg};
+  const partTxt = reto.id === "explica" ? `${reto.consigna}<br><b style="font-size:20px">${esc(escena)}</b>` : esc(reto.consigna);
+  const evalTxt = reto.id === "explica" ? "Escucha la explicación y compárala con la clave." : esc(escena);
+  app.innerHTML = `<p class="muted">${esc(reto.modulo)}</p><h1>${esc(reto.nombre)}</h1>
+  <div class="split"><div class="card"><p class="role">Participante · ${esc(p)}</p><p style="font-size:18px">${partTxt}</p></div>
+  <div class="card" style="background:var(--redbg)"><p class="role">Evaluador · ${esc(e)}</p><p style="font-size:18px">${evalTxt}</p>${clave ? `<details><summary><b>Clave para el evaluador</b> (no la leas en voz alta)</summary><p>${esc(clave)}</p></details>` : ""}</div></div>
+  <div class="row" style="margin:18px 0"><span class="big-n" id="rt" style="font-size:52px">${mmss(reto.seg)}</span><button class="btn" data-act="rtimer">Iniciar tiempo</button><button class="btn ghost" data-act="reval">Pasar a la calificación</button></div>`;
+}
+function rTimer() {
+  clearTimers();
+  timers.push(setInterval(() => { R.t--; const el = document.getElementById("rt"); if (el) el.textContent = mmss(R.t); if (R.t <= 0) { clearTimers(); if (el) el.textContent = "¡Tiempo!"; } }, 1000));
+}
+function rEval() {
+  clearTimers();
+  app.innerHTML = `<p class="muted">${esc(R.reto.nombre)} · evalúa ${esc(R.e)}</p><h1>${esc(R.e)}, califica a ${esc(R.p)}</h1>
+  <div class="card rub">${R.reto.criterios.map((c, i) => `<div class="it"><b>${esc(c)}</b><div class="lv">${LEVELS.map(l => `<button data-act="lvl" data-i="${i}" data-v="${l.v}" class="${R.lv[i] === l.v ? "on" : ""}">${l.l}</button>`).join("")}</div></div>`).join("")}
+  <label for="com"><b>Comentario para tu compañero</b> (opcional)</label><textarea id="com" placeholder="Qué hizo bien y qué podría mejorar"></textarea>
+  <div class="row"><button class="btn" data-act="rgrade" ${R.lv.includes(null) ? "disabled" : ""} id="rg">Calcular nota</button></div></div>`;
+}
+function rGrade() {
+  const sum = R.lv.reduce((a, b) => a + b, 0), max = R.reto.criterios.length * 2, nota = sum / max * 10;
+  const com = (document.getElementById("com") || {}).value || "";
+  logPeer({participante: R.p, evaluador: R.e, reto: R.reto.nombre, escena: R.escena, criterios: R.reto.criterios.map((c, i) => c + ": " + LEVELS[R.lv[i]].l).join(" | "), nota: fmt(nota), comentario: com});
+  const t = S.turnos; t[R.p] = t[R.p] || {p: 0, e: 0}; t[R.e] = t[R.e] || {p: 0, e: 0}; t[R.p].p++; t[R.e].e++; save();
+  app.innerHTML = `<div class="grade"><div class="big-n">${fmt(nota)}</div><div><h2 style="margin:0">${esc(R.p)}, anota tu nota: ${fmt(nota)} / 10</h2><p>Calificado por ${esc(R.e)} en «${esc(R.reto.nombre)}».</p></div></div>
+  <div class="card" style="margin-top:16px"><ul>${R.reto.criterios.map((c, i) => `<li>${esc(c)}: <b>${LEVELS[R.lv[i]].l}</b></li>`).join("")}</ul>${com ? `<p><b>Comentario:</b> ${esc(com)}</p>` : ""}</div>
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="ruleta">Siguiente turno</button><button class="btn ghost" data-act="notas">Ver notas de la clase</button></div>`;
+}
+
+/* ---------- notas ---------- */
+VIEWS.notas = () => {
+  const names = [...new Set(STUDENTS.concat(S.peer.map(r => r.participante)))];
+  const rows = names.map(n => { const rs = S.peer.filter(r => r.participante === n), ns = rs.map(r => parseFloat(String(r.nota).replace(",", "."))); const avg = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null; return {n, c: rs.length, avg, last: rs.length ? rs[rs.length - 1].nota : "—"}; });
+  app.innerHTML = `<h1>Notas de la clase</h1><p class="muted">Notas de la ruleta y de la bomba guardadas en este dispositivo.</p>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Estudiante</th><th class="n">Participaciones</th><th class="n">Promedio</th><th class="n">Última nota</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.n)}</td><td class="n">${r.c}</td><td class="n">${r.avg === null ? "—" : fmt(r.avg)}</td><td class="n">${esc(r.last)}</td></tr>`).join("")}</tbody></table></div>
+  <h2 style="margin-top:26px">Historial</h2><div class="card scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Participante</th><th>Evaluador / rol</th><th>Reto</th><th class="n">Nota</th></tr></thead><tbody>${S.peer.slice().reverse().map(r => `<tr><td>${esc(r.fecha)}</td><td>${esc(r.participante)}</td><td>${esc(r.evaluador)}</td><td>${esc(r.reto)}</td><td class="n">${esc(r.nota)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Aún no hay notas. Gira la ruleta o desactiva una bomba.</td></tr>`}</tbody></table></div>
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="ruleta">Ir a la ruleta</button><button class="btn ghost" data-act="bomba">Ir a la bomba</button></div>`;
+};
+
+/* ---------- bomba ---------- */
+let BM = null;
+VIEWS.bomba = () => {
+  const opt = sel => `<option value="">Al azar</option>` + STUDENTS.map(n => `<option>${esc(n)}</option>`).join("");
+  const sty = `style="min-height:44px;border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%"`;
+  app.innerHTML = `<p class="muted">Cooperativo contra el reloj</p><h1>Desactiva la bomba de crisis</h1>
+  <p>El <b>desactivador</b> ve la bomba y describe lo que aparece. El <b>experto</b> no ve la bomba: tiene el manual y dice qué hacer. Solo hablando y aplicando lo aprendido la desactivan. Tres errores y explota.</p>
+  <div class="split"><div class="card"><label><b>Desactivador</b></label><select id="bd" ${sty}>${opt()}</select></div><div class="card"><label><b>Experto con el manual</b></label><select id="be" ${sty}>${opt()}</select></div></div>
+  <div class="card" style="margin-top:16px"><b>Cómo abre el manual el experto:</b> en su celular, la misma dirección de esta app terminada en <b>#manual</b>. Si solo hay una pantalla, el experto lee el manual impreso o se sienta de espaldas a la bomba.
+  <div class="row" style="margin-top:12px"><label><b>Tiempo:</b></label><select id="btime" ${sty.replace("width:100%", "width:auto")}><option value="300">5:00 (inicial)</option><option value="240" selected>4:00</option><option value="180">3:00 (experto)</option></select></div></div>
+  <div class="row" style="margin-top:18px"><button class="btn" data-act="bstart">Armar la bomba</button><button class="btn ghost" data-act="manual">Ver el manual</button></div>`;
+};
+function bombStart() {
+  let d = document.getElementById("bd").value, e = document.getElementById("be").value;
+  const pres = presentes();
+  if (!d) d = pick(pres.filter(n => n !== e)); if (!e || e === d) e = pick(pres.filter(n => n !== d));
+  const time = +document.getElementById("btime").value;
+  const ch = "ABCDEFGHJKLMNPRSTUVWXYZ";
+  const serial = "PSI-" + pick(ch) + Math.floor(Math.random() * 10) + pick(ch) + pick(ch) + Math.floor(Math.random() * 10);
+  const bat = 1 + Math.floor(Math.random() * 3);
+  const types = ["cables"].concat(shuffle(["frase", "secuencia", "reloj", "iasc", "fase", "duelo"]).slice(0, 3));
+  BM = {d, e, serial, bat, t: time, total: time, strikes: 0, mods: shuffle(types).map(genMod), over: false};
+  BM.par = +serial.slice(-1) % 2 === 0;
+  BM.mods.forEach(m => { if (m.type === "secuencia") { m.labels = BM.par ? B_SEQ.par : B_SEQ.impar; m.keys = shuffle(m.labels); m.pos = 0; } if (m.type === "frase") m.target = m.f.ok ? 1 : bat; });
+  drawBomb();
+  timers.push(setInterval(() => { if (BM.over) return; BM.t--; const el = document.getElementById("bt"); if (el) el.textContent = mmss(BM.t); if (BM.t <= 0) bombEnd(false); }, 1000));
+}
+function genMod(type) {
+  const m = {type, done: false};
+  if (type === "cables") {
+    const c = pick(TRIAGE); m.c = c; const target = {R: "rojo", A: "amarillo", V: "verde"}[c.c];
+    let w = Array.from({length: 4}, () => pick(Object.keys(B_COLORES)));
+    if (!w.includes(target) && !w.includes("blanco")) w[Math.floor(Math.random() * 4)] = "blanco";
+    m.w = w; m.ans = w.includes(target) ? w.lastIndexOf(target) : w.lastIndexOf("blanco");
+  }
+  if (type === "frase") { m.f = pick(B_FRASES); m.btn = pick(["rojo", "azul", "blanco"]); m.count = 0; }
+  if (type === "reloj") m.r = pick(B_RELOJ);
+  if (type === "iasc") m.s = pick(B_IASC);
+  if (type === "fase") m.s = pick(B_FASE_CASOS);
+  if (type === "duelo") { m.s = pick(B_DUELO); m.opts = shuffle([m.s[1]].concat(shuffle(B_DUELO.filter(x => x !== m.s).map(x => x[1])).slice(0, 3))); }
+  return m;
+}
+const MODNAME = {cables: "Cables de triaje", frase: "Botón de la frase", secuencia: "Secuencia de intervención", reloj: "Reloj del trauma", iasc: "Dial de la pirámide", fase: "Fase de la comunidad", duelo: "Llave del duelo"};
+function modBody(m, i) {
+  if (m.done) return `<p style="color:var(--grn);font-weight:700">Módulo desactivado</p>`;
+  const b = (txt, act, extra = "") => `<button class="opt" data-act="${act}" data-m="${i}" ${extra}>${txt}</button>`;
+  switch (m.type) {
+    case "cables": return `<p><b>Caso:</b> ${esc(m.c.who)}. ${esc(m.c.txt)}</p><div class="opts">${m.w.map((c, k) => `<button class="opt" data-act="bcut" data-m="${i}" data-k="${k}" style="display:flex;align-items:center;gap:12px"><span style="flex:1;height:14px;border-radius:8px;background:${B_COLORES[c]};border:1px solid #0003"></span>Cortar cable ${k + 1}</button>`).join("")}</div>`;
+    case "frase": return `<p>Pantalla: <b>${esc(m.f.t)}</b></p><p class="muted">Botón ${m.btn} · pulsaciones: <b>${m.count}</b></p><div class="row"><button class="btn" data-act="bpress" data-m="${i}" style="background:${B_COLORES[m.btn]};border-color:${B_COLORES[m.btn]};color:${m.btn === "blanco" ? "#222" : "#fff"};min-width:120px">PULSAR</button><button class="btn ghost" data-act="bconf" data-m="${i}">Confirmar</button><button class="btn ghost sm" data-act="breset" data-m="${i}">Reiniciar</button></div>`;
+    case "secuencia": return `<p class="muted">Teclas pulsadas: ${m.pos}/5</p><div class="opts">${m.keys.map(k => b(esc(k), "bseq", `data-k="${esc(k)}"`)).join("")}</div>`;
+    case "reloj": return `<p>Días desde el evento: <b style="font-size:22px">${m.r.d}</b></p><p>${esc(m.r.s)}</p><div class="opts">${B_RELOJ_OPC.map((o, k) => b(esc(o), "bopt", `data-k="${k}"`)).join("")}</div>`;
+    case "iasc": return `<p>Servicio: <b>${esc(m.s[0])}</b></p><div class="row">${[1, 2, 3, 4].map(k => `<button class="btn ghost" data-act="bopt" data-m="${i}" data-k="${k}">Capa ${k}</button>`).join("")}</div>`;
+    case "fase": return `<p>Lo que se observa: <b>${esc(m.s[0])}</b></p><div class="opts">${B_FASES.map((o, k) => b(esc(o), "bopt", `data-k="${k}"`)).join("")}</div>`;
+    case "duelo": return `<p>Grabado en la llave: <b>${esc(m.s[0])}</b></p><div class="opts">${m.opts.map(o => b(esc(o), "bopt", `data-k="${esc(o)}"`)).join("")}</div>`;
+  }
+}
+function drawBomb() {
+  const left = BM.mods.filter(m => !m.done).length;
+  app.innerHTML = `<div class="card" style="background:#1f1a18;color:#f6ece8">
+   <div class="row" style="justify-content:space-between"><div><span class="role" style="color:#ff8a80">Desactivador: ${esc(BM.d)} · Experto: ${esc(BM.e)}</span><div style="font-family:Fraunces,serif;font-size:48px;line-height:1;color:#ff5252" id="bt">${mmss(BM.t)}</div></div>
+   <div class="row"><span class="pill" style="background:#3a2e2b">Serie: <b>${BM.serial}</b></span><span class="pill" style="background:#3a2e2b">Baterías: <b>${BM.bat}</b></span><span class="pill" style="background:#3a2e2b">Errores: <b style="color:#ff5252">${"✕".repeat(BM.strikes)}${"·".repeat(3 - BM.strikes)}</b></span><span class="pill" style="background:#3a2e2b">Módulos activos: ${left}</span></div></div></div>
+   <div class="board" style="margin-top:16px">${BM.mods.map((m, i) => `<div class="card" style="border-top:8px solid ${m.done ? "var(--grn)" : "var(--red)"}"><p class="role">Módulo ${i + 1}</p><h3>${MODNAME[m.type]}</h3>${modBody(m, i)}</div>`).join("")}</div>
+   <div id="bfb" class="muted" style="margin-top:12px">Describe a tu experto lo que ves en cada módulo.</div>`;
+}
+function bOK(i) { BM.mods[i].done = true; drawBomb(); if (BM.mods.every(m => m.done)) bombEnd(true); }
+function bBad(msg) { BM.strikes++; BM.t = Math.max(1, BM.t - 15); drawBomb(); const f = document.getElementById("bfb"); if (f) f.innerHTML = `<b style="color:var(--red2)">¡Error! ${esc(msg)} (−15 s)</b>`; if (BM.strikes >= 3) bombEnd(false); }
+function bombAct(act, el) {
+  if (!BM || BM.over) return;
+  const i = +el.dataset.m, m = BM.mods[i];
+  if (act === "bcut") { +el.dataset.k === m.ans ? bOK(i) : bBad("Ese no era el cable."); }
+  if (act === "bpress") { m.count++; drawBomb(); }
+  if (act === "breset") { m.count = 0; drawBomb(); }
+  if (act === "bconf") { m.count === m.target ? bOK(i) : (m.count = 0, bBad("Número de pulsaciones incorrecto.")); }
+  if (act === "bseq") { if (el.dataset.k === m.labels[m.pos]) { m.pos++; m.pos === 5 ? bOK(i) : drawBomb(); } else { m.pos = 0; bBad("Orden incorrecto: la secuencia se reinició."); } }
+  if (act === "bopt") {
+    const k = el.dataset.k;
+    const ok = m.type === "reloj" ? +k === m.r.a : m.type === "iasc" ? +k === m.s[1] : m.type === "fase" ? +k === m.s[1] : k === m.s[1];
+    ok ? bOK(i) : bBad("Respuesta incorrecta.");
+  }
+}
+function bombEnd(win) {
+  if (BM.over) return; BM.over = true; clearTimers();
+  const solved = BM.mods.filter(m => m.done).length, n = BM.mods.length;
+  const nota = win ? Math.max(5, 10 - 1.5 * BM.strikes) : solved / n * 6;
+  const used = BM.total - BM.t;
+  [[BM.d, "Desactivador"], [BM.e, "Experto"]].forEach(([who, rol]) => logPeer({participante: who, evaluador: rol + " (con " + (who === BM.d ? BM.e : BM.d) + ")", reto: "Bomba de crisis", escena: BM.serial, criterios: `Módulos ${solved}/${n} | errores ${BM.strikes} | tiempo usado ${mmss(used)}`, nota: fmt(nota), comentario: win ? "Desactivada" : "Explotó"}));
+  app.innerHTML = `<div class="result card" style="${win ? "" : "background:#1f1a18;color:#f6ece8"}"><h1>${win ? "¡Bomba desactivada!" : "¡BOOM! La bomba explotó"}</h1>
+   <p>Módulos resueltos: <b>${solved}/${n}</b> · errores: <b>${BM.strikes}</b> · tiempo usado: <b>${mmss(used)}</b></p>
+   <div class="big-n">${fmt(nota)}</div><p><b>${esc(BM.d)}</b> y <b>${esc(BM.e)}</b>, anoten esta nota en su registro.</p>
+   <div class="row" style="justify-content:center"><button class="btn" data-act="bomba">Otra bomba</button><button class="btn ghost" data-act="notas">Ver notas</button></div></div>`;
+  status();
+}
+
+/* ---------- manual ---------- */
+VIEWS.manual = () => {
+  const tb = (h, rows) => `<div class="scroll"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  app.innerHTML = `<article class="card" style="max-width:860px;margin:0 auto;border-left:14px solid var(--red)">
+  <p class="role">Documento para el experto · no se lo muestres al desactivador</p><h1>Manual de desactivación de crisis</h1>
+  <p>Pregunta al desactivador qué módulos tiene su bomba, el <b>número de serie</b> y la cantidad de <b>baterías</b>. Cada error resta 15 segundos; al tercero, explota.</p>
+  <h2>Cables de triaje</h2><p>Pide que te lea el caso. Clasifícalo con el triaje psicológico y corta el cable de <b>ese color</b> (rojo, amarillo o verde). Si hay dos o más cables de ese color, corta el <b>último</b>. Si no hay ninguno de ese color, corta el <b>último cable blanco</b>.</p>
+  ${tb(["Color", "Criterio"], [["Rojo", "Riesgo para su vida o la de otros, o pérdida de contacto con la realidad: ideas suicidas con plan, autolesión, agitación agresiva, psicosis o confusión, estupor."], ["Amarillo", "Sufrimiento intenso sin riesgo vital inmediato, o gran exposición o pérdida: pánico, llanto incontrolable pero orientado, familiar desaparecido o fallecido, niño separado, necesidad médica sin cubrir, rescatista sobreexpuesto."], ["Verde", "Reacción esperable: malestar acorde, orientado y funcional."]])}
+  <h2>Botón de la frase</h2><p>Pide que te lea la frase. Si es <b>adecuada en los PAP</b> (valida, ofrece ayuda práctica, no presiona), pulsa el botón <b>una vez</b>. Si es <b>inadecuada</b> (promete, minimiza, compara, juzga o fuerza el relato), púlsalo tantas veces como <b>baterías</b> tenga la bomba. Luego, confirmar.</p>
+  <h2>Secuencia de intervención</h2><p>Mira el <b>último dígito del número de serie</b>.</p>
+  ${tb(["Último dígito", "Orden de las teclas"], [["Par (0, 2, 4, 6, 8)", "Slaikeu: Contacto psicológico → Dimensiones del problema → Posibles soluciones → Acción concreta → Seguimiento"], ["Impar (1, 3, 5, 7, 9)", "ABCDE: Escucha activa → Ventilación → Categorización de necesidades → Derivación a redes → Psicoeducación"]])}
+  <h2>Reloj del trauma</h2>${tb(["Días desde el evento", "Pulsa"], [["Menos de 3 días", "Reacción esperable"], ["De 3 días a 1 mes, con intrusión, evitación, disociación o alerta", "TEA"], ["Más de 1 mes, con síntomas que afectan la vida diaria", "TEPT"]])}
+  <h2>Dial de la pirámide (IASC, 2007)</h2>${tb(["Capa", "Qué incluye"], [["1", "Servicios básicos y seguridad: agua, alimentos, refugio, higiene."], ["2", "Apoyo comunitario y familiar: reunificación, espacios para niños, rituales, grupos vecinales."], ["3", "Apoyo focalizado no especializado: PAP por voluntarios capacitados, seguimiento en el primer nivel."], ["4", "Servicios especializados: psiquiatría, psicoterapia para trastornos."]])}
+  <h2>Fase de la comunidad (DeWolfe, 2000)</h2>${tb(["Fase", "Señales"], [["Amenaza y advertencia", "Rumores, alerta, preparación."], ["Impacto", "Shock, confusión, miedo intenso."], ["Heroica", "Rescates, altruismo, mucha energía."], ["Luna de miel", "Llega la ayuda externa; optimismo y unidad."], ["Desilusión", "La ayuda se retira; cansancio, frustración, conflictos."], ["Reconstrucción", "Proceso largo de rehacer la vida; puede durar años."]])}
+  <h2>Llave del duelo</h2>${tb(["Autor", "Idea central"], B_DUELO.map(x => [x[1], x[0]]))}
+  <div class="row" style="margin-top:18px"><button class="btn ghost" data-act="home">Volver a la base</button></div></article>`;
+};
+
+/* ---------- panel docente ---------- */
+let docOK = false;
+VIEWS.docente = () => {
+  if (!docOK) {
+    modalEl.innerHTML = `<div class="modal"><div class="card"><h3>Panel docente</h3><label for="pw">Contraseña</label><input id="pw" type="password" style="width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)"><p id="pwm" class="muted"></p><div class="row"><button class="btn" data-act="pwok">Entrar</button><button class="btn ghost" data-act="pwno">Cancelar</button></div></div></div>`;
+    setTimeout(() => { const p = document.getElementById("pw"); if (p) p.focus(); }, 50);
+    VIEWS.home(); return;
+  }
+  const ind = S.log.slice().reverse(), pr = S.peer.slice().reverse();
+  app.innerHTML = `<h1>Panel docente</h1><p class="muted">Datos guardados en este dispositivo. ${WEBHOOK_URL ? "También se envían a Google Sheets." : "Para reunir los datos de todos los celulares, configura WEBHOOK_URL con un Google Apps Script."}</p>
+  <div class="row"><button class="btn" data-act="csv" data-w="ind">Descargar CSV individual</button><button class="btn" data-act="csv" data-w="peer">Descargar CSV de pares</button><button class="btn ghost" data-act="copy" data-w="ind">Copiar CSV individual</button><button class="btn ghost" data-act="copy" data-w="peer">Copiar CSV de pares</button><button class="btn ghost" data-act="wipe">Borrar datos</button></div>
+  <h2 style="margin-top:24px">Actividades individuales (${ind.length})</h2><div class="card scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Estudiante</th><th>Actividad</th><th class="n">Puntaje</th><th class="n">Nota</th></tr></thead><tbody>${ind.map(r => `<tr><td>${esc(r.fecha)}</td><td>${esc(r.estudiante)}</td><td>${esc(r.actividad)}</td><td class="n">${r.puntaje}/${r.max}</td><td class="n">${esc(r.nota)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Sin registros.</td></tr>`}</tbody></table></div>
+  <h2 style="margin-top:24px">Notas entre pares (${pr.length})</h2><div class="card scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Participante</th><th>Evaluador</th><th>Reto</th><th>Detalle</th><th class="n">Nota</th></tr></thead><tbody>${pr.map(r => `<tr><td>${esc(r.fecha)}</td><td>${esc(r.participante)}</td><td>${esc(r.evaluador)}</td><td>${esc(r.reto)}</td><td>${esc(r.criterios)}${r.comentario ? "<br><i>" + esc(r.comentario) + "</i>" : ""}</td><td class="n">${esc(r.nota)}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Sin registros.</td></tr>`}</tbody></table></div>`;
+};
+function csvOf(w) {
+  const rows = w === "ind" ? S.log : S.peer;
+  const cols = w === "ind" ? ["fecha", "estudiante", "actividad", "puntaje", "max", "nota"] : ["fecha", "participante", "evaluador", "reto", "escena", "criterios", "comentario", "nota"];
+  return "﻿" + [cols.join(";")].concat(rows.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(";"))).join("\n");
+}
+function toast(msg) { modalEl.innerHTML = `<div class="modal" data-act="closemodal"><div class="card"><p>${esc(msg)}</p><button class="btn" data-act="closemodal">Entendido</button></div></div>`; }
+
+/* ---------- eventos ---------- */
+document.addEventListener("change", e => {
+  if (e.target.id === "pl") { const o = document.getElementById("plOtro"); o.hidden = e.target.value !== "__otro"; }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pw") document.querySelector('[data-act="pwok"]').click(); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (b.disabled) return;
+  switch (a) {
+    case "home": modalEl.innerHTML = ""; go("home"); break;
+    case "setplayer": { const v = document.getElementById("pl").value; const n = v === "__otro" ? document.getElementById("plOtro").value.trim() : v; if (!n) { toast("Elige o escribe tu nombre."); break; } S.player = n; save(); status(); toast("Listo, " + n + ". Elige una misión."); break; }
+    case "mod": if (!S.player) { toast("Primero elige quién juega."); break; } TAB = "aprende"; go("mod", b.dataset.id); break;
+    case "tab": TAB = b.dataset.tab; go("mod", MOD.id); break;
+    case "qans": answerQuiz(+b.dataset.k); break;
+    case "qnext": Q.i++; drawQuiz(); break;
+    case "ml": M.sel = +b.dataset.i; drawMatch(); break;
+    case "mr": matchRight(+b.dataset.i, b); break;
+    case "cans": caseAns(+b.dataset.k); break;
+    case "cnext": caseNext(); break;
+    case "triaje": if (!S.player) { toast("Primero elige quién juega."); break; } go("triaje"); break;
+    case "tstart": clearTimers(); triStart(); break;
+    case "tans": triAns(b.dataset.c); break;
+    case "tnext": T.i++; triDraw(); break;
+    case "ruleta": go("ruleta"); break;
+    case "spin": spin(); break;
+    case "rtimer": rTimer(); break;
+    case "reval": rEval(); break;
+    case "lvl": { R.lv[+b.dataset.i] = +b.dataset.v; b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("rg").disabled = R.lv.includes(null); break; }
+    case "rgrade": rGrade(); break;
+    case "notas": go("notas"); break;
+    case "bomba": go("bomba"); break;
+    case "bstart": clearTimers(); bombStart(); break;
+    case "bcut": case "bpress": case "breset": case "bconf": case "bseq": case "bopt": bombAct(a, b); break;
+    case "manual": go("manual"); break;
+    case "docente": go("docente"); break;
+    case "pwok": if (document.getElementById("pw").value === DOCENTE_PASS) { docOK = true; modalEl.innerHTML = ""; go("docente"); } else document.getElementById("pwm").textContent = "Contraseña incorrecta."; break;
+    case "pwno": case "closemodal": if (e.target === b) modalEl.innerHTML = ""; break;
+    case "csv": { try { const blob = new Blob([csvOf(b.dataset.w)], {type: "text/csv;charset=utf-8"}); const u = URL.createObjectURL(blob); const l = document.createElement("a"); l.href = u; l.download = (b.dataset.w === "ind" ? "brigada_individual" : "brigada_pares") + ".csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } catch (err) { toast("No se pudo descargar; usa Copiar CSV."); } break; }
+    case "copy": navigator.clipboard.writeText(csvOf(b.dataset.w)).then(() => toast("CSV copiado. Pégalo en Excel o Google Sheets."), () => toast("No se pudo copiar en este navegador.")); break;
+    case "wipe": modalEl.innerHTML = `<div class="modal"><div class="card"><h3>¿Borrar todos los datos?</h3><p>Se eliminan las notas, el progreso y el historial guardados en este dispositivo. No se puede deshacer.</p><div class="row"><button class="btn" data-act="wipeok">Sí, borrar</button><button class="btn ghost" data-act="closemodal">Cancelar</button></div></div></div>`; break;
+    case "wipeok": S = {player: "", prog: {}, log: [], peer: [], turnos: {}}; save(); modalEl.innerHTML = ""; go("docente"); break;
+  }
+});
+window.addEventListener("hashchange", () => { if (location.hash === "#manual") go("manual"); });
+go(location.hash === "#manual" ? "manual" : "home");
+}
+
+</script>
+</body>
+</html>
